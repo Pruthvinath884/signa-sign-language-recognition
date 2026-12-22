@@ -40,6 +40,7 @@ from backend.site_content import (
     load_published_config,
     load_uploaded_image_data_uri,
 )
+from backend.text_output import format_event_timestamp
 from backend.video_processor import ProcessorSnapshot, RealtimeVideoProcessor
 from frontend.visuals import render_accessibility_hero_svg, render_signa_logo_svg
 
@@ -558,15 +559,46 @@ def _render_running_word_card(snap: ProcessorSnapshot, conf_threshold: float, re
     )
 
 
+def _resolve_visitor_tz_offset() -> Optional[int]:
+    """Return visitor's JS-convention timezone offset (minutes west of UTC) when available."""
+    saved = st.session_state.get("browser_tz_offset")
+    if saved is not None:
+        try:
+            return int(saved)
+        except (TypeError, ValueError):
+            pass
+    try:
+        ctx_off = getattr(st.context, "timezone_offset", None)
+        if ctx_off is not None:
+            return int(ctx_off)
+    except Exception:
+        pass
+    return None
+
+
+def _resolve_visitor_tz_name() -> Optional[str]:
+    try:
+        tz_name = getattr(st.context, "timezone", None)
+        return str(tz_name) if tz_name else None
+    except Exception:
+        return None
+
+
 def _render_gestured_words_card(history: List[Any], rec_cfg: Dict[str, str]) -> str:
     heading = html.escape(rec_cfg["gestured_words_heading"])
     if not history:
         inner = f'<div class="gestured-words-empty">{html.escape(rec_cfg["empty_recognition_message"])}</div>'
     else:
+        tz_off = _resolve_visitor_tz_offset()
+        tz_name = _resolve_visitor_tz_name()
         rows = []
         for ev in history:
             word_txt = html.escape(format_sign_label(ev.gesture))
-            time_txt = html.escape(str(ev.timestamp))
+            if getattr(ev, "epoch_utc", None) is not None and (tz_off is not None or tz_name):
+                formatted_time = format_event_timestamp(ev.epoch_utc, tz_offset_minutes=tz_off, tz_name=tz_name)
+            else:
+                formatted_time = str(ev.timestamp)
+            time_txt = html.escape(formatted_time)
             rows.append(
                 '<div class="gestured-word-row">'
                 f'<span class="gestured-word-text">{word_txt}</span>'
@@ -767,6 +799,15 @@ def _consume_bridge_payload(
     """Idempotently consume a browser camera component payload once per sequence number."""
     if not isinstance(payload, dict):
         return
+    if payload.get("tz_offset_min") is not None:
+        try:
+            tz_off = int(payload["tz_offset_min"])
+            st.session_state["browser_tz_offset"] = tz_off
+            proc.set_timezone_offset(tz_off)
+        except (TypeError, ValueError):
+            pass
+    elif _resolve_visitor_tz_offset() is not None:
+        proc.set_timezone_offset(_resolve_visitor_tz_offset())
     seq = int(payload.get("seq", 0) or 0)
     if payload.get("active") and payload.get("frame"):
         st.session_state["browser_active"] = True

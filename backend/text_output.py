@@ -3,10 +3,12 @@ Recognized text management, temporal stability, duplicate-word prevention,
 gesture release gating, recognition history logging, and optional TTS.
 """
 
-from dataclasses import dataclass
-from datetime import datetime
-from typing import List, Optional, Tuple
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 import threading
+import time
+from typing import List, Optional, Tuple
+from zoneinfo import ZoneInfo
 
 from backend.config import (
     DEFAULT_CONFIDENCE_THRESHOLD,
@@ -18,6 +20,23 @@ from backend.config import (
 )
 
 
+def format_event_timestamp(
+    epoch_utc: float,
+    tz_offset_minutes: Optional[int] = None,
+    tz_name: Optional[str] = None,
+) -> str:
+    """Format a UTC epoch timestamp into the visitor's local HH:MM:SS clock."""
+    if tz_offset_minutes is not None:
+        tz = timezone(-timedelta(minutes=int(tz_offset_minutes)))
+        return datetime.fromtimestamp(float(epoch_utc), tz=timezone.utc).astimezone(tz).strftime("%H:%M:%S")
+    if tz_name:
+        try:
+            return datetime.fromtimestamp(float(epoch_utc), tz=timezone.utc).astimezone(ZoneInfo(str(tz_name))).strftime("%H:%M:%S")
+        except Exception:
+            pass
+    return datetime.fromtimestamp(float(epoch_utc)).strftime("%H:%M:%S")
+
+
 @dataclass
 class RecognitionEvent:
     """Single accepted gesture recognition event."""
@@ -25,6 +44,7 @@ class RecognitionEvent:
     timestamp: str
     gesture: str
     confidence: float
+    epoch_utc: float = field(default_factory=time.time)
 
 
 class TextOutputManager:
@@ -66,6 +86,13 @@ class TextOutputManager:
         self._holding_committed_label: Optional[str] = None
         self._no_hand_release_streak: int = 0
         self._neutral_release_streak: int = 0
+        self.tz_offset_minutes: Optional[int] = None
+
+    def set_timezone_offset(self, tz_offset_minutes: Optional[int]) -> None:
+        """Update visitor timezone offset (minutes west of UTC, matching JS getTimezoneOffset())."""
+        if tz_offset_minutes is None:
+            return
+        self.tz_offset_minutes = int(tz_offset_minutes)
 
     def configure(
         self,
@@ -211,9 +238,10 @@ class TextOutputManager:
 
         self.accumulated_tokens.append(label)
         event = RecognitionEvent(
-            timestamp=datetime.now().strftime("%H:%M:%S"),
+            timestamp=format_event_timestamp(timestamp_sec, tz_offset_minutes=self.tz_offset_minutes),
             gesture=label,
             confidence=round(float(confidence), 4),
+            epoch_utc=float(timestamp_sec),
         )
         self.history.insert(0, event)
         if len(self.history) > 100:

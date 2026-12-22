@@ -328,6 +328,11 @@ class RealtimeVideoProcessor:
             self._snapshot.history = []
             self._snapshot.text_revision = self.text_manager.text_revision
 
+    def set_timezone_offset(self, tz_offset_minutes: Optional[int]) -> None:
+        """Set visitor browser timezone offset thread-safely for event timestamps."""
+        with self._lock:
+            self.text_manager.set_timezone_offset(tz_offset_minutes)
+
     def clear_text(self) -> None:
         with self._lock:
             self.text_manager.clear()
@@ -571,10 +576,14 @@ class RealtimeVideoProcessor:
             else:
                 cur_vec_136 = self.sequence_buffer._norm_frames_2h_rel[-1] if self.sequence_buffer._norm_frames_2h_rel else None
                 m_energy = 1.0
+                low_fps_browser = self.min_ready_frames is not None
+                hold_motion_thresh = 0.042 if low_fps_browser else 0.020
+                override_motion_thresh = 0.028 if low_fps_browser else 0.012
+                static_streak_needed = 2 if low_fps_browser else 3
                 if ran_mediapipe:
                     m_energy = compute_frame_motion_energy(self._prev_norm_136, cur_vec_136)
                     self._prev_norm_136 = cur_vec_136
-                    if m_energy < 0.020:
+                    if m_energy < hold_motion_thresh:
                         self._static_hold_streak += 1
                     else:
                         self._static_hold_streak = 0
@@ -608,7 +617,7 @@ class RealtimeVideoProcessor:
                             )
                             if (
                                 self.recognizer.is_static_branch_available
-                                and self._static_hold_streak >= 3
+                                and self._static_hold_streak >= static_streak_needed
                                 and cur_vec_136 is not None
                             ):
                                 st_lbl, st_conf, st_mar, st_probs = self._eval_smoothed_static(cur_vec_136)
@@ -621,8 +630,8 @@ class RealtimeVideoProcessor:
                                 if st_valid and (
                                     not dyn_valid
                                     or (
-                                        self._static_hold_streak >= 4
-                                        and m_energy < 0.012
+                                        self._static_hold_streak >= (static_streak_needed + 1)
+                                        and m_energy < override_motion_thresh
                                         and st_conf >= 0.90
                                         and st_mar >= 0.45
                                         and sm_label not in ("HELLO", "YES", "NO", "THANK_YOU")
@@ -647,7 +656,7 @@ class RealtimeVideoProcessor:
                                 self.text_manager.update(sm_label, sm_conf, margin=sm_margin)
                 elif (
                     self.recognizer.is_static_branch_available
-                    and self._static_hold_streak >= 3
+                    and self._static_hold_streak >= static_streak_needed
                     and cur_vec_136 is not None
                 ):
                     self._valid_step_counter += 1

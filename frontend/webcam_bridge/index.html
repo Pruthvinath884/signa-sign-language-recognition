@@ -170,7 +170,8 @@
   }
 
   function sendValue(obj) {
-    postToStreamlit(SET_COMPONENT_VALUE, { value: obj, dataType: "json" });
+    var payload = Object.assign({ tz_offset_min: (new Date()).getTimezoneOffset() }, obj || {});
+    postToStreamlit(SET_COMPONENT_VALUE, { value: payload, dataType: "json" });
   }
 
   function updateHeight() {
@@ -313,12 +314,12 @@
       scheduleNextCapture(40);
       return;
     }
-    if ((now - lastSendTime) < 85) {
-      scheduleNextCapture(85 - (now - lastSendTime));
+    if ((now - lastSendTime) < 65) {
+      scheduleNextCapture(65 - (now - lastSendTime));
       return;
     }
     if (videoEl.readyState >= 2 && videoEl.videoWidth > 0 && videoEl.videoHeight > 0) {
-      var targetW = 480;
+      var targetW = 320;
       var targetH = Math.max(180, Math.round(videoEl.videoHeight * (targetW / videoEl.videoWidth)));
       if (captureCanvas.width !== targetW || captureCanvas.height !== targetH) {
         captureCanvas.width = targetW;
@@ -326,14 +327,14 @@
       }
       // Capture UNMIRRORED frame cleanly so MediaPipe handedness matches training!
       captureCtx.drawImage(videoEl, 0, 0, targetW, targetH);
-      var dataUrl = captureCanvas.toDataURL("image/jpeg", 0.72);
+      var dataUrl = captureCanvas.toDataURL("image/jpeg", 0.64);
       inFlight = true;
       inFlightSince = now;
       lastSendTime = now;
       seq += 1;
       sendValue({ seq: seq, active: true, frame: dataUrl });
     }
-    scheduleNextCapture(95);
+    scheduleNextCapture(70);
   }
 
   startBtn.addEventListener("click", function () {
