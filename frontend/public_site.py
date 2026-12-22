@@ -7,14 +7,17 @@ Reads published copy, branding, design tokens, and validated media from
 
 import atexit
 import html
+import json
+import os
 from pathlib import Path
 import time
 from typing import Any, Dict, List, Optional
 import uuid
+import weakref
 
 import streamlit as st
 
-from backend.camera import WebcamManager
+from backend.camera import WebcamManager, detect_camera_backend_mode
 from backend.config import (
     DEFAULT_CAMERA_INDEX,
     DEFAULT_CONFIDENCE_THRESHOLD,
@@ -25,6 +28,7 @@ from backend.config import (
     DEFAULT_REQUIRE_RELEASE_BEFORE_REPEAT,
     DEFAULT_SMOOTHING_WINDOW,
     DEFAULT_STABILITY_FRAMES,
+    FRAME_WIDTH,
     is_reject_label,
 )
 from backend.hand_detection import HandDetector
@@ -111,13 +115,87 @@ def init_public_session_state() -> None:
             st.session_state[key] = val
 
 
+def _get_ice_servers_config() -> List[Dict[str, Any]]:
+    """Return WebRTC ICE servers, with optional SIGNA_ICE_SERVERS_JSON override."""
+    raw_cfg = os.environ.get("SIGNA_ICE_SERVERS_JSON", "").strip()
+    if not raw_cfg:
+        try:
+            raw_cfg = str(st.secrets.get("SIGNA_ICE_SERVERS_JSON", "")).strip()
+        except Exception:
+            raw_cfg = ""
+    if raw_cfg:
+        try:
+            parsed = json.loads(raw_cfg)
+            if isinstance(parsed, list) and parsed:
+                return parsed
+        except Exception:
+            pass
+    return [
+        {
+            "urls": [
+                "stun:stun.l.google.com:19302",
+                "stun:stun1.l.google.com:19302",
+            ]
+        }
+    ]
+
+
+def _get_webrtc_processor() -> RealtimeVideoProcessor:
+    """Return an isolated per-session processor for browser WebRTC streams."""
+    proc = st.session_state.get("webrtc_processor")
+    if isinstance(proc, RealtimeVideoProcessor):
+        return proc
+
+    recognizer = get_recognizer()
+    hands_needed = (
+        2
+        if (
+            not recognizer.is_model_available
+            or recognizer.feature_mode in ("two_hands", "two_hands_rel", "multimodal", "multimodal_pose")
+        )
+        else 1
+    )
+    detector = HandDetector(
+        max_num_hands=hands_needed,
+        min_detection_confidence=0.55,
+        min_presence_confidence=0.55,
+        min_tracking_confidence=0.55,
+    )
+    weakref.finalize(detector, detector.close)
+
+    proc = RealtimeVideoProcessor(
+        webcam=None,
+        detector=detector,
+        recognizer=recognizer,
+    )
+    proc.configure(
+        mirror_feed=True,
+        landmark_stride=DEFAULT_LANDMARK_STRIDE,
+        inference_stride=DEFAULT_INFERENCE_STRIDE,
+        confidence_threshold=DEFAULT_CONFIDENCE_THRESHOLD,
+        smoothing_window=DEFAULT_SMOOTHING_WINDOW,
+        stability_frames=DEFAULT_STABILITY_FRAMES,
+        cooldown_seconds=DEFAULT_COOLDOWN_SECONDS,
+        require_release=DEFAULT_REQUIRE_RELEASE_BEFORE_REPEAT,
+        max_hands=hands_needed,
+        public_overlay=True,
+    )
+    st.session_state["webrtc_processor"] = proc
+    return proc
+
+
 def release_active_camera_if_leaving(target_page: str) -> None:
     uid = st.session_state.get("session_uid")
     proc = get_video_processor()
-    if target_page != "Sign Recognition" and (st.session_state.live_running or proc.is_owned_by(uid)):
-        if proc.is_owned_by(uid):
-            proc.stop()
-        st.session_state.live_running = False
+    if target_page != "Sign Recognition":
+        if st.session_state.live_running or proc.is_owned_by(uid):
+            if proc.is_owned_by(uid):
+                proc.stop()
+            st.session_state.live_running = False
+        webrtc_proc = st.session_state.get("webrtc_processor")
+        if isinstance(webrtc_proc, RealtimeVideoProcessor):
+            webrtc_proc.stop_external_session()
+            st.session_state["webrtc_active"] = False
 
 
 def navigate_to(page_name: str) -> None:
@@ -165,8 +243,11 @@ def stop_recognition_camera() -> None:
     st.session_state.live_running = False
 
 
-def clear_gestured_words() -> None:
-    get_video_processor().clear_text()
+def clear_gestured_words(use_webrtc: bool = False) -> None:
+    if use_webrtc:
+        _get_webrtc_processor().clear_text()
+    else:
+        get_video_processor().clear_text()
 
 
 def _render_brand_mark(cfg: Dict[str, Any], size: int = 36) -> str:
@@ -490,13 +571,174 @@ def _render_paragraph_card(history: List[Any], rec_cfg: Dict[str, str]) -> str:
     )
 
 
+def _word_state_signature(snap: ProcessorSnapshot) -> tuple:
+    return (
+        snap.running,
+        snap.model_ready,
+        snap.hand_detected,
+        snap.predicted_label,
+        bool(
+            snap.predicted_label is not None
+            and not is_reject_label(snap.predicted_label)
+            and snap.confidence >= DEFAULT_CONFIDENCE_THRESHOLD
+            and getattr(snap, "margin", 1.0) >= DEFAULT_MARGIN_THRESHOLD
+        ),
+    )
+
+
+def _render_webrtc_recognition_workspace(
+    cfg: Dict[str, Any],
+    rec_cfg: Dict[str, Any],
+    cam_err_msg: str,
+) -> None:
+    try:
+        import av
+        from streamlit_webrtc import WebRtcMode, webrtc_streamer
+    except ImportError:
+        st.error(cam_err_msg)
+        return
+
+    recognizer = get_recognizer()
+    recognizer.sync_with_disk()
+    proc = _get_webrtc_processor()
+    hands_needed = (
+        2
+        if (
+            not recognizer.is_model_available
+            or recognizer.feature_mode in ("two_hands", "two_hands_rel", "multimodal", "multimodal_pose")
+        )
+        else 1
+    )
+    proc.configure(
+        mirror_feed=True,
+        landmark_stride=DEFAULT_LANDMARK_STRIDE,
+        inference_stride=DEFAULT_INFERENCE_STRIDE,
+        confidence_threshold=DEFAULT_CONFIDENCE_THRESHOLD,
+        smoothing_window=DEFAULT_SMOOTHING_WINDOW,
+        stability_frames=DEFAULT_STABILITY_FRAMES,
+        cooldown_seconds=DEFAULT_COOLDOWN_SECONDS,
+        require_release=DEFAULT_REQUIRE_RELEASE_BEFORE_REPEAT,
+        max_hands=hands_needed,
+        public_overlay=True,
+    )
+
+    header_slot = st.empty()
+    left_col, right_col = st.columns([1.3, 1.0], gap="large")
+
+    def _webrtc_frame_callback(frame: "av.VideoFrame") -> "av.VideoFrame":
+        bgr_frame = frame.to_ndarray(format="bgr24")
+        out_rgb = proc.process_external_bgr_frame(bgr_frame)
+        return av.VideoFrame.from_ndarray(out_rgb, format="rgb24")
+
+    with left_col:
+        ctx = webrtc_streamer(
+            key="signa_webrtc_recognition",
+            mode=WebRtcMode.SENDRECV,
+            rtc_configuration={"iceServers": _get_ice_servers_config()},
+            media_stream_constraints={
+                "video": {"width": {"ideal": FRAME_WIDTH}, "height": {"ideal": 480}},
+                "audio": False,
+            },
+            video_frame_callback=_webrtc_frame_callback,
+            async_processing=True,
+            sendback_audio=False,
+            media_toggle_controls=False,
+            translations={
+                "start": rec_cfg["start_button_label"],
+                "stop": rec_cfg["stop_button_label"],
+                "device_access_denied": cam_err_msg,
+                "device_not_available": cam_err_msg,
+                "media_api_not_available": cam_err_msg,
+            },
+            video_html_attrs={
+                "style": {
+                    "width": "100%",
+                    "borderRadius": f"{int(cfg['design'].get('card_radius', 14))}px",
+                    "border": f"1px solid {cfg['design']['border_color']}",
+                },
+                "autoPlay": True,
+                "controls": False,
+                "muted": True,
+            },
+        )
+        paragraph_slot = st.empty()
+        help_slot = st.empty()
+
+    with right_col:
+        word_slot = st.empty()
+        words_slot = st.empty()
+        st.button(
+            rec_cfg["clear_button_label"],
+            key="rec_clear_words_webrtc",
+            type="secondary",
+            width="stretch",
+            on_click=clear_gestured_words,
+            args=(True,),
+        )
+
+    is_playing = bool(ctx.state.playing)
+    st.session_state["webrtc_active"] = is_playing
+
+    if not is_playing:
+        extra_note = _supported_signs_caption(recognizer)
+        with header_slot.container():
+            st.subheader(rec_cfg["page_heading"])
+            st.caption(rec_cfg["page_subtitle"])
+            if extra_note:
+                st.caption(extra_note)
+        proc.stop_external_session()
+        snap_idle = proc.get_snapshot(update_heartbeat=False)
+        word_slot.html(_render_running_word_card(snap_idle, DEFAULT_CONFIDENCE_THRESHOLD, rec_cfg))
+        words_slot.html(_render_gestured_words_card(snap_idle.history, rec_cfg))
+        paragraph_slot.html(_render_paragraph_card(snap_idle.history, rec_cfg))
+        if rec_cfg.get("help_instructions"):
+            help_slot.caption(rec_cfg["help_instructions"])
+        return
+
+    header_slot.empty()
+    help_slot.empty()
+    last_word_sig = None
+    last_hist_rev = -1
+
+    while True:
+        snap = proc.get_snapshot(update_heartbeat=True)
+        word_sig = _word_state_signature(snap)
+        if word_sig != last_word_sig:
+            last_word_sig = word_sig
+            word_slot.html(_render_running_word_card(snap, DEFAULT_CONFIDENCE_THRESHOLD, rec_cfg))
+        if snap.text_revision != last_hist_rev:
+            last_hist_rev = snap.text_revision
+            words_slot.html(_render_gestured_words_card(snap.history, rec_cfg))
+            paragraph_slot.html(_render_paragraph_card(snap.history, rec_cfg))
+        time.sleep(0.06)
+
+
+def _supported_signs_caption(recognizer: SignRecognizer) -> str:
+    """Return an optional summary caption when more than 4 classes are loaded."""
+    supported = (
+        recognizer.all_supported_classes()
+        if hasattr(recognizer, "all_supported_classes")
+        else list(recognizer.class_names)
+    )
+    if not (recognizer.is_model_available and len(supported) > 4):
+        return ""
+    formatted = [format_sign_label(lbl) for lbl in supported]
+    preview_words = ", ".join(formatted[:16])
+    suffix = f", ... (+{len(formatted) - 16} more)" if len(formatted) > 16 else ""
+    return f"Currently supported signs ({len(formatted)}): {preview_words}{suffix}"
+
+
 def render_sign_recognition_page(cfg: Dict[str, Any]) -> None:
     rec_cfg = cfg["recognition"]
+    cam_err_msg = rec_cfg["camera_unavailable_message"]
+    if detect_camera_backend_mode() == "webrtc":
+        _render_webrtc_recognition_workspace(cfg, rec_cfg, cam_err_msg)
+        return
+
     recognizer = get_recognizer()
     recognizer.sync_with_disk()
     processor = get_video_processor()
     uid = st.session_state.get("session_uid")
-    cam_err_msg = rec_cfg["camera_unavailable_message"]
 
     if st.session_state.live_running and (not processor.is_running or not processor.is_owned_by(uid)):
         if not processor.is_running:
@@ -512,16 +754,9 @@ def render_sign_recognition_page(cfg: Dict[str, Any]) -> None:
     if not is_streaming:
         st.subheader(rec_cfg["page_heading"])
         st.caption(rec_cfg["page_subtitle"])
-        supported = (
-            recognizer.all_supported_classes()
-            if hasattr(recognizer, "all_supported_classes")
-            else list(recognizer.class_names)
-        )
-        if recognizer.is_model_available and len(supported) > 4:
-            formatted = [format_sign_label(lbl) for lbl in supported]
-            preview_words = ", ".join(formatted[:16])
-            suffix = f", ... (+{len(formatted) - 16} more)" if len(formatted) > 16 else ""
-            st.caption(f"Currently supported signs ({len(formatted)}): {preview_words}{suffix}")
+        extra_note = _supported_signs_caption(recognizer)
+        if extra_note:
+            st.caption(extra_note)
 
     left_col, right_col = st.columns([1.3, 1.0], gap="large")
 
@@ -622,18 +857,7 @@ def render_sign_recognition_page(cfg: Dict[str, Any]) -> None:
                 "Please wait while your camera opens.",
             )
 
-        word_sig = (
-            snap.running,
-            snap.model_ready,
-            snap.hand_detected,
-            snap.predicted_label,
-            bool(
-                snap.predicted_label is not None
-                and not is_reject_label(snap.predicted_label)
-                and snap.confidence >= DEFAULT_CONFIDENCE_THRESHOLD
-                and getattr(snap, "margin", 1.0) >= DEFAULT_MARGIN_THRESHOLD
-            ),
-        )
+        word_sig = _word_state_signature(snap)
         if word_sig != last_word_sig:
             last_word_sig = word_sig
             word_slot.html(_render_running_word_card(snap, DEFAULT_CONFIDENCE_THRESHOLD, rec_cfg))

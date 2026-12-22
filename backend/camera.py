@@ -3,6 +3,8 @@ OpenCV webcam capture manager with blank-frame detection, multi-backend fallback
 session ownership tracking, and robust permission/device diagnostics.
 """
 
+import os
+from pathlib import Path
 import platform
 import threading
 import time
@@ -13,6 +15,37 @@ import cv2
 import numpy as np
 
 from backend.config import DEFAULT_CAMERA_INDEX, FRAME_HEIGHT, FRAME_WIDTH
+
+
+def detect_camera_backend_mode() -> str:
+    """
+    Determine whether live recognition should capture via local OpenCV (`local`)
+    or browser WebRTC over HTTPS (`webrtc`).
+
+    Override anytime with `SIGNA_CAMERA_MODE=local` or `SIGNA_CAMERA_MODE=webrtc`.
+    """
+    override = os.environ.get("SIGNA_CAMERA_MODE", "auto").strip().lower()
+    if override in ("local", "opencv"):
+        return "local"
+    if override in ("webrtc", "cloud", "browser"):
+        return "webrtc"
+
+    cloud_env_keys = (
+        "STREAMLIT_SHARING_MODE",
+        "SPACE_ID",
+        "RENDER",
+        "RAILWAY_ENVIRONMENT",
+        "K_SERVICE",
+        "DYNO",
+        "SIGNA_PUBLIC_CLOUD",
+    )
+    if any(os.environ.get(key) for key in cloud_env_keys):
+        return "webrtc"
+    if Path("/mount/src").exists():
+        return "webrtc"
+    if platform.system().lower() == "linux" and not list(Path("/dev").glob("video*")):
+        return "webrtc"
+    return "local"
 
 
 def is_blank_or_stalled_frame(frame: Optional[np.ndarray]) -> bool:

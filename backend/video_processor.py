@@ -28,6 +28,7 @@ from backend.config import (
     DEFAULT_REQUIRE_RELEASE_BEFORE_REPEAT,
     DEFAULT_SMOOTHING_WINDOW,
     DEFAULT_STABILITY_FRAMES,
+    FRAME_WIDTH,
     REJECT_CLASS_LABEL,
     SEQUENCE_LENGTH,
     is_reject_label,
@@ -101,12 +102,13 @@ class ProcessorSnapshot:
 class RealtimeVideoProcessor:
     """
     Runs OpenCV capture + MediaPipe + frame-skipped GRU recognition on a
-    dedicated daemon thread and exposes thread-safe state snapshots to the UI.
+    dedicated daemon thread (or accepts incoming browser WebRTC frames) and
+    exposes thread-safe state snapshots to the UI.
     """
 
     def __init__(
         self,
-        webcam: WebcamManager,
+        webcam: Optional[WebcamManager],
         detector: HandDetector,
         recognizer: SignRecognizer,
     ) -> None:
@@ -141,7 +143,27 @@ class RealtimeVideoProcessor:
         self._last_ui_poll_time: float = time.monotonic()
         self._mm_extractor: Optional[MultimodalExtractor] = None
 
+        self._reset_runtime_pipeline_state()
         self._snapshot = ProcessorSnapshot(model_ready=recognizer.is_model_available)
+
+    def _reset_runtime_pipeline_state(self) -> None:
+        """Reset per-stream counters, EMA timings, and prediction trackers."""
+        self._frame_counter = 0
+        self._valid_step_counter = 0
+        self._last_det: Optional[HandDetectionResult] = None
+        self._last_pred_label: Optional[str] = None
+        self._last_pred_conf: float = 0.0
+        self._last_pred_margin: float = 0.0
+        self._last_probs: Dict[str, float] = {}
+        self._fps_t0 = time.perf_counter()
+        self._fps_frames = 0
+        self._capture_fps = 0.0
+        self._ema_mp_ms = 0.0
+        self._ema_inf_ms = 0.0
+        self._prev_norm_136: Optional[np.ndarray] = None
+        self._static_hold_streak = 0
+        self._external_synced = False
+        self._external_active = False
 
     @property
     def is_running(self) -> bool:
@@ -190,6 +212,8 @@ class RealtimeVideoProcessor:
     ) -> tuple[bool, str]:
         """Start dedicated background video processing thread (hot-reloading any promoted model)."""
         self.stop()
+        if self.webcam is None:
+            return False, "No local camera device manager attached."
         self.recognizer.sync_with_disk()
 
         self.camera_index = int(camera_index)
@@ -264,11 +288,13 @@ class RealtimeVideoProcessor:
         if self._thread is not None and self._thread.is_alive():
             self._thread.join(timeout=2.5)
         self._thread = None
-        self.webcam.release()
+        if self.webcam is not None:
+            self.webcam.release()
         self.sequence_buffer.reset()
         self.smoother.reset()
         self.static_smoother.reset()
         self.text_manager.reset_candidate()
+        self._reset_runtime_pipeline_state()
         with self._lock:
             self.owner_session_id = None
             self._snapshot.running = False
@@ -357,23 +383,322 @@ class RealtimeVideoProcessor:
                 last_error=self._snapshot.last_error,
             )
 
+    def reset_external_session(self) -> None:
+        """Prepare processor state for an incoming browser WebRTC video stream."""
+        self.recognizer.sync_with_disk()
+        target_hands = (
+            2
+            if (
+                not self.recognizer.is_model_available
+                or self.recognizer.feature_mode in ("two_hands", "two_hands_rel", "multimodal")
+                or self.max_hands == 2
+            )
+            else 1
+        )
+        self.detector.set_max_num_hands(target_hands)
+        active_mode = (
+            self.recognizer.feature_mode
+            if self.recognizer.is_model_available
+            else "two_hands"
+        )
+        if active_mode == "multimodal" and self._mm_extractor is None:
+            self._mm_extractor = MultimodalExtractor(enable_pose=True, enable_face=True, auto_download=True)
+        self.sequence_buffer.set_feature_mode(active_mode)
+        self.sequence_buffer.reset()
+        self.smoother.reset()
+        self.static_smoother.reset()
+        self.text_manager.reset_candidate()
+        self._reset_runtime_pipeline_state()
+        self._external_synced = True
+        self._external_active = True
+        with self._lock:
+            self._last_ui_poll_time = time.monotonic()
+            self._snapshot = ProcessorSnapshot(
+                running=True,
+                model_ready=self.recognizer.is_model_available,
+                feature_mode=active_mode,
+                sequence_length=SEQUENCE_LENGTH,
+                stability_state=self.text_manager.stability_state,
+                feedback_message="Starting browser camera...",
+                latest_accepted_sign=self.text_manager.latest_accepted_sign,
+                accumulated_text=self.text_manager.get_accumulated_text(),
+                history=list(self.text_manager.history),
+                text_revision=self.text_manager.text_revision,
+                last_error="",
+            )
+
+    def stop_external_session(self) -> None:
+        """Cleanly reset transient buffers when browser WebRTC stream stops, preserving text history."""
+        self.sequence_buffer.reset()
+        self.smoother.reset()
+        self.static_smoother.reset()
+        self.text_manager.reset_candidate()
+        self._reset_runtime_pipeline_state()
+        with self._lock:
+            self._snapshot.running = False
+            self._snapshot.annotated_frame_rgb = None
+            self._snapshot.annotated_frame_jpeg = None
+            self._snapshot.annotated_frame_data_uri = None
+            self._snapshot.hand_detected = False
+            self._snapshot.hands_count = 0
+            self._snapshot.buffer_length = 0
+            self._snapshot.buffer_valid_count = 0
+            self._snapshot.predicted_label = None
+            self._snapshot.confidence = 0.0
+            self._snapshot.margin = 0.0
+
+    def process_external_bgr_frame(self, bgr_frame: np.ndarray) -> np.ndarray:
+        """
+        Process a single unmirrored BGR video frame arriving from a browser WebRTC
+        stream and return the RGB annotated preview frame.
+        """
+        if not self._external_synced:
+            self.reset_external_session()
+        if bgr_frame.shape[1] > FRAME_WIDTH:
+            new_h = max(1, int(round(bgr_frame.shape[0] * (FRAME_WIDTH / float(bgr_frame.shape[1])))))
+            bgr_frame = cv2.resize(bgr_frame, (FRAME_WIDTH, new_h), interpolation=cv2.INTER_AREA)
+        return self._process_bgr_frame(bgr_frame, encode_jpeg=False, external_active=True)
+
+    def _eval_smoothed_static(
+        self,
+        vec_136: np.ndarray,
+    ) -> Tuple[Optional[str], float, float, Dict[str, float]]:
+        st_pred = self.recognizer.predict_static_frame(vec_136)
+        if st_pred.predicted_label and st_pred.probabilities:
+            sl, sc, sp = self.static_smoother.update(
+                st_pred.probabilities,
+                self.recognizer.static_class_names,
+            )
+            s_sorted = sorted(sp.values(), reverse=True)
+            s_mar = float(s_sorted[0] - s_sorted[1]) if len(s_sorted) >= 2 else float(sc)
+            return sl, sc, s_mar, sp
+        return None, 0.0, 0.0, {}
+
+    def _process_bgr_frame(
+        self,
+        bgr_frame: np.ndarray,
+        *,
+        encode_jpeg: bool = True,
+        external_active: bool = False,
+    ) -> np.ndarray:
+        """Shared single-frame recognition pipeline used by both OpenCV thread and WebRTC callback."""
+        self._frame_counter += 1
+        self._fps_frames += 1
+
+        use_public = self.public_overlay
+        ran_mediapipe = self._last_det is None or (self._frame_counter % self.landmark_stride == 0)
+        if ran_mediapipe:
+            t_mp0 = time.perf_counter()
+            det_res = self.detector.process_frame(bgr_frame, draw=False, public_overlay=False)
+            mp_ms = (time.perf_counter() - t_mp0) * 1000.0
+            self._ema_mp_ms = mp_ms if self._ema_mp_ms == 0.0 else (0.85 * self._ema_mp_ms + 0.15 * mp_ms)
+            self._last_det = det_res
+        else:
+            det_res = self._last_det
+
+        annotated_rgb = HandDetector.render_annotated_rgb(
+            bgr_frame,
+            det_res,
+            mirror_display=self.mirror_feed,
+            public_overlay=use_public,
+        )
+
+        with self._lock:
+            self._external_active = external_active
+            model_ready = self.recognizer.is_model_available
+            active_mode = self.recognizer.feature_mode if model_ready else "two_hands"
+            self.sequence_buffer.set_feature_mode(active_mode)
+
+            pose_vec = None
+            face_vec = None
+            if active_mode == "multimodal" and self._mm_extractor is not None and det_res.hand_detected:
+                rgb_mm = cv2.cvtColor(bgr_frame, cv2.COLOR_BGR2RGB)
+                pose_vec, face_vec = self._mm_extractor.extract_aux_vectors(rgb_mm)
+
+            hand_detected, norm_vec = self.sequence_buffer.update(
+                det_res.landmarks,
+                det_res.two_hand_landmarks,
+                pose_vec=pose_vec,
+                face_vec=face_vec,
+            )
+
+            if not hand_detected:
+                self.smoother.reset()
+                self.static_smoother.reset()
+                self.text_manager.reset_candidate()
+                self._last_pred_label = None
+                self._last_pred_conf = 0.0
+                self._last_pred_margin = 0.0
+                self._last_probs = {}
+                self._valid_step_counter = 0
+                self._prev_norm_136 = None
+                self._static_hold_streak = 0
+            elif not model_ready:
+                self._last_pred_label = None
+                self._last_pred_conf = 0.0
+                self._last_pred_margin = 0.0
+                self._last_probs = {}
+                self.text_manager.stability_state = "Untrained"
+                self.text_manager.feedback_message = UNTRAINED_STATUS_MESSAGE
+            else:
+                cur_vec_136 = self.sequence_buffer._norm_frames_2h_rel[-1] if self.sequence_buffer._norm_frames_2h_rel else None
+                m_energy = 1.0
+                if ran_mediapipe:
+                    m_energy = compute_frame_motion_energy(self._prev_norm_136, cur_vec_136)
+                    self._prev_norm_136 = cur_vec_136
+                    if m_energy < 0.020:
+                        self._static_hold_streak += 1
+                    else:
+                        self._static_hold_streak = 0
+                        self.static_smoother.reset()
+
+                seq_tensor = self.sequence_buffer.get_sequence(feature_mode=active_mode)
+                if seq_tensor is not None:
+                    self._valid_step_counter += 1
+                    if self._valid_step_counter == 1 or (self._valid_step_counter % self.inference_stride == 0):
+                        t_inf0 = time.perf_counter()
+                        pred = self.recognizer.predict_sequence(seq_tensor)
+                        inf_ms = (time.perf_counter() - t_inf0) * 1000.0
+                        self._ema_inf_ms = inf_ms if self._ema_inf_ms == 0.0 else (0.85 * self._ema_inf_ms + 0.15 * inf_ms)
+
+                        if pred.predicted_label is not None and pred.probabilities:
+                            sm_label, sm_conf, sm_probs = self.smoother.update(
+                                pred.probabilities,
+                                self.recognizer.class_names,
+                            )
+                            sorted_p = sorted(sm_probs.values(), reverse=True)
+                            sm_margin = float(sorted_p[0] - sorted_p[1]) if len(sorted_p) >= 2 else float(sm_conf)
+
+                            dyn_valid = (
+                                sm_label is not None
+                                and not is_reject_label(sm_label)
+                                and sm_conf >= self.text_manager.confidence_threshold
+                                and sm_margin >= self.text_manager.margin_threshold
+                            )
+                            if (
+                                self.recognizer.is_static_branch_available
+                                and self._static_hold_streak >= 3
+                                and cur_vec_136 is not None
+                            ):
+                                st_lbl, st_conf, st_mar, st_probs = self._eval_smoothed_static(cur_vec_136)
+                                st_valid = (
+                                    st_lbl is not None
+                                    and not is_reject_label(st_lbl)
+                                    and st_conf >= max(0.80, self.text_manager.confidence_threshold)
+                                    and st_mar >= max(0.25, self.text_manager.margin_threshold)
+                                )
+                                if st_valid and (
+                                    not dyn_valid
+                                    or (
+                                        self._static_hold_streak >= 4
+                                        and m_energy < 0.012
+                                        and st_conf >= 0.90
+                                        and st_mar >= 0.45
+                                        and sm_label not in ("HELLO", "YES", "NO", "THANK_YOU")
+                                    )
+                                ):
+                                    sm_label = st_lbl
+                                    sm_conf = st_conf
+                                    sm_margin = st_mar
+                                    sm_probs = st_probs
+
+                            if sm_label is None or is_reject_label(sm_label) or sm_conf < 0.55:
+                                self._last_pred_label = None
+                                self._last_pred_conf = 0.0
+                                self._last_pred_margin = 0.0
+                                self._last_probs = sm_probs
+                                self.text_manager.update(REJECT_CLASS_LABEL, sm_conf, margin=sm_margin)
+                            else:
+                                self._last_pred_label = sm_label
+                                self._last_pred_conf = sm_conf
+                                self._last_pred_margin = sm_margin
+                                self._last_probs = sm_probs
+                                self.text_manager.update(sm_label, sm_conf, margin=sm_margin)
+                elif (
+                    self.recognizer.is_static_branch_available
+                    and self._static_hold_streak >= 3
+                    and cur_vec_136 is not None
+                ):
+                    self._valid_step_counter += 1
+                    if self._valid_step_counter == 1 or (self._valid_step_counter % self.inference_stride == 0):
+                        st_lbl, st_conf, st_mar, st_probs = self._eval_smoothed_static(cur_vec_136)
+                        if (
+                            st_lbl is not None
+                            and not is_reject_label(st_lbl)
+                            and st_conf >= max(0.80, self.text_manager.confidence_threshold)
+                            and st_mar >= max(0.25, self.text_manager.margin_threshold)
+                        ):
+                            self._last_pred_label = st_lbl
+                            self._last_pred_conf = st_conf
+                            self._last_pred_margin = st_mar
+                            self._last_probs = st_probs
+                            self.text_manager.update(st_lbl, st_conf, margin=st_mar)
+                        else:
+                            self._last_pred_label = None
+                            self._last_pred_conf = 0.0
+                            self._last_pred_margin = 0.0
+                            self._last_probs = {}
+                            self.text_manager.update(REJECT_CLASS_LABEL, st_conf, margin=st_mar)
+                else:
+                    self._last_pred_label = None
+                    self._last_pred_conf = 0.0
+                    self._last_pred_margin = 0.0
+                    self._last_probs = {}
+                    self.text_manager.stability_state = "Buffering"
+                    self.text_manager.feedback_message = (
+                        f"Buffering sequence ({self.sequence_buffer.current_length}/{SEQUENCE_LENGTH} frames)..."
+                    )
+
+            now_t = time.perf_counter()
+            if self._frame_counter == 1:
+                self._fps_t0 = now_t
+                self._fps_frames = 0
+            elif now_t - self._fps_t0 >= 0.5:
+                self._capture_fps = self._fps_frames / (now_t - self._fps_t0)
+                self._fps_t0 = now_t
+                self._fps_frames = 0
+
+            if encode_jpeg:
+                frame_jpeg, frame_data_uri = _encode_rgb_to_jpeg(annotated_rgb)
+            else:
+                frame_jpeg, frame_data_uri = None, None
+
+            self._snapshot = ProcessorSnapshot(
+                running=True,
+                frame_id=self._frame_counter,
+                annotated_frame_rgb=annotated_rgb if encode_jpeg else None,
+                annotated_frame_jpeg=frame_jpeg,
+                annotated_frame_data_uri=frame_data_uri,
+                hand_detected=hand_detected,
+                hands_count=det_res.hands_count,
+                handedness=det_res.handedness,
+                sample_landmarks=det_res.landmarks,
+                sample_norm_vec=norm_vec if hand_detected else None,
+                buffer_length=self.sequence_buffer.current_length,
+                buffer_valid_count=self.sequence_buffer.valid_frame_count,
+                sequence_length=SEQUENCE_LENGTH,
+                model_ready=model_ready,
+                feature_mode=active_mode,
+                predicted_label=self._last_pred_label,
+                confidence=self._last_pred_conf,
+                margin=self._last_pred_margin,
+                probabilities=self._last_probs,
+                stability_state=self.text_manager.stability_state,
+                feedback_message=self.text_manager.feedback_message,
+                latest_accepted_sign=self.text_manager.latest_accepted_sign,
+                accumulated_text=self.text_manager.get_accumulated_text(),
+                history=list(self.text_manager.history),
+                text_revision=self.text_manager.text_revision,
+                capture_fps=self._capture_fps,
+                avg_mediapipe_ms=self._ema_mp_ms,
+                avg_inference_ms=self._ema_inf_ms,
+                last_error="",
+            )
+        return annotated_rgb
+
     def _run_loop(self) -> None:
         """Main background capture + landmark + frame-skipped GRU loop."""
-        frame_counter = 0
-        valid_step_counter = 0
-        last_det: Optional[HandDetectionResult] = None
-        last_pred_label: Optional[str] = None
-        last_pred_conf: float = 0.0
-        last_pred_margin: float = 0.0
-        last_probs: Dict[str, float] = {}
-
-        fps_t0 = time.perf_counter()
-        fps_frames = 0
-        capture_fps = 0.0
-        ema_mp_ms = 0.0
-        ema_inf_ms = 0.0
-        prev_norm_136: Optional[np.ndarray] = None
-        static_hold_streak = 0
+        self._reset_runtime_pipeline_state()
 
         try:
             while not self._stop_event.is_set():
@@ -395,232 +720,11 @@ class RealtimeVideoProcessor:
                         self._snapshot.last_error = err_msg or "Webcam stream disconnected."
                     break
 
-                frame_counter += 1
-                fps_frames += 1
-
-                # Configurable MediaPipe landmark frame-skip
-                use_public = self.public_overlay
-                ran_mediapipe = last_det is None or (frame_counter % self.landmark_stride == 0)
-                if ran_mediapipe:
-                    t_mp0 = time.perf_counter()
-                    det_res = self.detector.process_frame(bgr_frame, draw=False, public_overlay=False)
-                    mp_ms = (time.perf_counter() - t_mp0) * 1000.0
-                    ema_mp_ms = mp_ms if ema_mp_ms == 0.0 else (0.85 * ema_mp_ms + 0.15 * mp_ms)
-                    last_det = det_res
-                else:
-                    det_res = last_det
-
-                annotated_rgb = HandDetector.render_annotated_rgb(
-                    bgr_frame,
-                    det_res,
-                    mirror_display=self.mirror_feed,
-                    public_overlay=use_public,
-                )
-
-                with self._lock:
-                    model_ready = self.recognizer.is_model_available
-                    active_mode = self.recognizer.feature_mode if model_ready else "two_hands"
-                    self.sequence_buffer.set_feature_mode(active_mode)
-
-                    pose_vec = None
-                    face_vec = None
-                    if active_mode == "multimodal" and self._mm_extractor is not None and det_res.hand_detected:
-                        rgb_mm = cv2.cvtColor(bgr_frame, cv2.COLOR_BGR2RGB)
-                        pose_vec, face_vec = self._mm_extractor.extract_aux_vectors(rgb_mm)
-
-                    hand_detected, norm_vec = self.sequence_buffer.update(
-                        det_res.landmarks,
-                        det_res.two_hand_landmarks,
-                        pose_vec=pose_vec,
-                        face_vec=face_vec,
-                    )
-
-                    if not hand_detected:
-                        self.smoother.reset()
-                        self.static_smoother.reset()
-                        self.text_manager.reset_candidate()
-                        last_pred_label = None
-                        last_pred_conf = 0.0
-                        last_pred_margin = 0.0
-                        last_probs = {}
-                        valid_step_counter = 0
-                        prev_norm_136 = None
-                        static_hold_streak = 0
-                        m_energy = 1.0
-                    elif not model_ready:
-                        last_pred_label = None
-                        last_pred_conf = 0.0
-                        last_pred_margin = 0.0
-                        last_probs = {}
-                        self.text_manager.stability_state = "Untrained"
-                        self.text_manager.feedback_message = UNTRAINED_STATUS_MESSAGE
-                    else:
-                        cur_vec_136 = self.sequence_buffer._norm_frames_2h_rel[-1] if self.sequence_buffer._norm_frames_2h_rel else None
-                        if ran_mediapipe:
-                            m_energy = compute_frame_motion_energy(prev_norm_136, cur_vec_136)
-                            prev_norm_136 = cur_vec_136
-                            if m_energy < 0.020:
-                                static_hold_streak += 1
-                            else:
-                                static_hold_streak = 0
-                                self.static_smoother.reset()
-
-                        def _eval_smoothed_static(vec_136: np.ndarray) -> Tuple[Optional[str], float, float, Dict[str, float]]:
-                            st_pred = self.recognizer.predict_static_frame(vec_136)
-                            if st_pred.predicted_label and st_pred.probabilities:
-                                sl, sc, sp = self.static_smoother.update(
-                                    st_pred.probabilities,
-                                    self.recognizer.static_class_names,
-                                )
-                                s_sorted = sorted(sp.values(), reverse=True)
-                                s_mar = float(s_sorted[0] - s_sorted[1]) if len(s_sorted) >= 2 else float(sc)
-                                return sl, sc, s_mar, sp
-                            return None, 0.0, 0.0, {}
-
-                        seq_tensor = self.sequence_buffer.get_sequence(feature_mode=active_mode)
-                        if seq_tensor is not None:
-                            valid_step_counter += 1
-                            if valid_step_counter == 1 or (valid_step_counter % self.inference_stride == 0):
-                                t_inf0 = time.perf_counter()
-                                pred = self.recognizer.predict_sequence(seq_tensor)
-                                inf_ms = (time.perf_counter() - t_inf0) * 1000.0
-                                ema_inf_ms = inf_ms if ema_inf_ms == 0.0 else (0.85 * ema_inf_ms + 0.15 * inf_ms)
-
-                                if pred.predicted_label is not None and pred.probabilities:
-                                    sm_label, sm_conf, sm_probs = self.smoother.update(
-                                        pred.probabilities,
-                                        self.recognizer.class_names,
-                                    )
-                                    sorted_p = sorted(sm_probs.values(), reverse=True)
-                                    sm_margin = float(sorted_p[0] - sorted_p[1]) if len(sorted_p) >= 2 else float(sm_conf)
-
-                                    dyn_valid = (
-                                        sm_label is not None
-                                        and not is_reject_label(sm_label)
-                                        and sm_conf >= self.text_manager.confidence_threshold
-                                        and sm_margin >= self.text_manager.margin_threshold
-                                    )
-                                    # Fast smoothed static check on steady hold (~0.25s)
-                                    if (
-                                        self.recognizer.is_static_branch_available
-                                        and static_hold_streak >= 3
-                                        and cur_vec_136 is not None
-                                    ):
-                                        st_lbl, st_conf, st_mar, st_probs = _eval_smoothed_static(cur_vec_136)
-                                        st_valid = (
-                                            st_lbl is not None
-                                            and not is_reject_label(st_lbl)
-                                            and st_conf >= max(0.80, self.text_manager.confidence_threshold)
-                                            and st_mar >= max(0.25, self.text_manager.margin_threshold)
-                                        )
-                                        if st_valid and (
-                                            not dyn_valid
-                                            or (
-                                                static_hold_streak >= 4
-                                                and m_energy < 0.012
-                                                and st_conf >= 0.90
-                                                and st_mar >= 0.45
-                                                and sm_label not in ("HELLO", "YES", "NO", "THANK_YOU")
-                                            )
-                                        ):
-                                            sm_label = st_lbl
-                                            sm_conf = st_conf
-                                            sm_margin = st_mar
-                                            sm_probs = st_probs
-
-                                    if sm_label is None or is_reject_label(sm_label) or sm_conf < 0.55:
-                                        last_pred_label = None
-                                        last_pred_conf = 0.0
-                                        last_pred_margin = 0.0
-                                        last_probs = sm_probs
-                                        self.text_manager.update(REJECT_CLASS_LABEL, sm_conf, margin=sm_margin)
-                                    else:
-                                        last_pred_label = sm_label
-                                        last_pred_conf = sm_conf
-                                        last_pred_margin = sm_margin
-                                        last_probs = sm_probs
-                                        self.text_manager.update(sm_label, sm_conf, margin=sm_margin)
-                        elif (
-                            self.recognizer.is_static_branch_available
-                            and static_hold_streak >= 3
-                            and cur_vec_136 is not None
-                        ):
-                            valid_step_counter += 1
-                            if valid_step_counter == 1 or (valid_step_counter % self.inference_stride == 0):
-                                st_lbl, st_conf, st_mar, st_probs = _eval_smoothed_static(cur_vec_136)
-                                if (
-                                    st_lbl is not None
-                                    and not is_reject_label(st_lbl)
-                                    and st_conf >= max(0.80, self.text_manager.confidence_threshold)
-                                    and st_mar >= max(0.25, self.text_manager.margin_threshold)
-                                ):
-                                    last_pred_label = st_lbl
-                                    last_pred_conf = st_conf
-                                    last_pred_margin = st_mar
-                                    last_probs = st_probs
-                                    self.text_manager.update(st_lbl, st_conf, margin=st_mar)
-                                else:
-                                    last_pred_label = None
-                                    last_pred_conf = 0.0
-                                    last_pred_margin = 0.0
-                                    last_probs = {}
-                                    self.text_manager.update(REJECT_CLASS_LABEL, st_conf, margin=st_mar)
-                        else:
-                            last_pred_label = None
-                            last_pred_conf = 0.0
-                            last_pred_margin = 0.0
-                            last_probs = {}
-                            self.text_manager.stability_state = "Buffering"
-                            self.text_manager.feedback_message = (
-                                f"Buffering sequence ({self.sequence_buffer.current_length}/{SEQUENCE_LENGTH} frames)..."
-                            )
-
-                    now_t = time.perf_counter()
-                    if frame_counter == 1:
-                        fps_t0 = now_t
-                        fps_frames = 0
-                    elif now_t - fps_t0 >= 0.5:
-                        capture_fps = fps_frames / (now_t - fps_t0)
-                        fps_t0 = now_t
-                        fps_frames = 0
-
-                    frame_jpeg, frame_data_uri = _encode_rgb_to_jpeg(annotated_rgb)
-
-                    self._snapshot = ProcessorSnapshot(
-                        running=True,
-                        frame_id=frame_counter,
-                        annotated_frame_rgb=annotated_rgb,
-                        annotated_frame_jpeg=frame_jpeg,
-                        annotated_frame_data_uri=frame_data_uri,
-                        hand_detected=hand_detected,
-                        hands_count=det_res.hands_count,
-                        handedness=det_res.handedness,
-                        sample_landmarks=det_res.landmarks,
-                        sample_norm_vec=norm_vec if hand_detected else None,
-                        buffer_length=self.sequence_buffer.current_length,
-                        buffer_valid_count=self.sequence_buffer.valid_frame_count,
-                        sequence_length=SEQUENCE_LENGTH,
-                        model_ready=model_ready,
-                        feature_mode=active_mode,
-                        predicted_label=last_pred_label,
-                        confidence=last_pred_conf,
-                        margin=last_pred_margin,
-                        probabilities=last_probs,
-                        stability_state=self.text_manager.stability_state,
-                        feedback_message=self.text_manager.feedback_message,
-                        latest_accepted_sign=self.text_manager.latest_accepted_sign,
-                        accumulated_text=self.text_manager.get_accumulated_text(),
-                        history=list(self.text_manager.history),
-                        text_revision=self.text_manager.text_revision,
-                        capture_fps=capture_fps,
-                        avg_mediapipe_ms=ema_mp_ms,
-                        avg_inference_ms=ema_inf_ms,
-                        last_error="",
-                    )
-
+                self._process_bgr_frame(bgr_frame, encode_jpeg=True, external_active=False)
                 time.sleep(0.005)
         finally:
-            self.webcam.release()
+            if self.webcam is not None:
+                self.webcam.release()
             with self._lock:
                 self.owner_session_id = None
                 self._snapshot.running = False

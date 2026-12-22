@@ -1,5 +1,8 @@
-streamlit>=1.40.0
-opencv-python>=4.9.0
+streamlit>=1.51.0
+streamlit-webrtc>=0.60.0
+av>=15.1.0
+opencv-python-headless>=4.9.0; sys_platform == "linux"
+opencv-python>=4.9.0; sys_platform != "linux"
 mediapipe>=0.10.30
 numpy>=1.26.0
 tensorflow>=2.18.0
