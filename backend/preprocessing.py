@@ -463,19 +463,30 @@ class SequenceBuffer:
     def valid_frame_count(self) -> int:
         return sum(1 for flag in self._hand_flags if flag)
 
-    def is_ready(self) -> bool:
-        """Return True when the buffer holds a full temporal window with enough valid frames."""
-        if len(self._hand_flags) < self.sequence_length:
+    def is_ready(self, min_ready_frames: Optional[int] = None) -> bool:
+        """Return True when the buffer holds enough consecutive valid frames for sequence inference."""
+        target = (
+            max(4, min(self.sequence_length, int(min_ready_frames)))
+            if min_ready_frames is not None
+            else self.sequence_length
+        )
+        cur_len = len(self._hand_flags)
+        if cur_len < target:
             return False
-        required_valid = int(np.ceil(self.sequence_length * self.min_valid_ratio))
+        required_valid = int(np.ceil(cur_len * self.min_valid_ratio))
         return self.valid_frame_count >= required_valid and self._consecutive_no_hand == 0
 
-    def get_sequence(self, feature_mode: Optional[str] = None) -> Optional[np.ndarray]:
+    def get_sequence(
+        self,
+        feature_mode: Optional[str] = None,
+        min_ready_frames: Optional[int] = None,
+    ) -> Optional[np.ndarray]:
         """
         Return preprocessed sequence tensor of shape (1, sequence_length, F) directly
-        from incrementally cached normalized vectors in O(sequence_length) stack time.
+        from incrementally cached normalized vectors (interpolating smoothly when
+        `min_ready_frames` is smaller than `sequence_length` at browser framerates).
         """
-        if not self.is_ready():
+        if not self.is_ready(min_ready_frames=min_ready_frames):
             return None
         mode = feature_mode or self.feature_mode
         if mode == "multimodal":
@@ -487,4 +498,6 @@ class SequenceBuffer:
         else:
             source = self._norm_frames_1h
         seq = np.stack(list(source), axis=0).astype(np.float32)
+        if seq.shape[0] != self.sequence_length:
+            seq = resample_sequence_length(seq, self.sequence_length)
         return np.expand_dims(seq, axis=0)

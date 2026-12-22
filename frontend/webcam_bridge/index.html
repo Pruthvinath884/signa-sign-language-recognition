@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    font-family: "Inter", "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+    color: #172033;
+    overflow: hidden;
+  }
+  .wrap { width: 100%; }
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  button.ctrl-btn {
+    height: 44px;
+    border-radius: 10px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 140ms ease;
+    font-family: inherit;
+  }
+  button.ctrl-btn:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+  }
+  .btn-start {
+    background: var(--primary-color, #0284C7);
+    color: #FFFFFF;
+    border: 1px solid var(--primary-color, #0284C7);
+  }
+  .btn-start:hover:not(:disabled) {
+    filter: brightness(0.92);
+  }
+  .btn-stop {
+    background: #FFFFFF;
+    color: var(--text-color, #172033);
+    border: 1px solid var(--border-color, #DCE7EF);
+  }
+  .btn-stop:hover:not(:disabled) {
+    border-color: var(--primary-color, #0284C7);
+  }
+  .stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background: var(--secondary-bg, #F5FAFD);
+    border: 1px solid var(--border-color, #DCE7EF);
+    border-radius: var(--card-radius, 14px);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  video#camVideo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1);
+    display: none;
+  }
+  canvas#overlayCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    display: none;
+  }
+  .idle-box {
+    text-align: center;
+    padding: 1.5rem;
+    max-width: 360px;
+  }
+  .idle-title {
+    font-size: 1.06rem;
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+    color: var(--text-color, #172033);
+  }
+  .idle-desc {
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: var(--secondary-text, #526277);
+  }
+  .err-banner {
+    display: none;
+    margin-bottom: 10px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: #FEF2F2;
+    border: 1px solid #FECACA;
+    color: #991B1B;
+    font-size: 0.88rem;
+    line-height: 1.45;
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="root">
+  <div class="btn-row">
+    <button id="startBtn" class="ctrl-btn btn-start" type="button">Start Camera</button>
+    <button id="stopBtn" class="ctrl-btn btn-stop" type="button" disabled>Stop Camera</button>
+  </div>
+  <div id="errBanner" class="err-banner"></div>
+  <div class="stage" id="stageBox">
+    <video id="camVideo" autoplay playsinline muted></video>
+    <canvas id="overlayCanvas"></canvas>
+    <div id="idleBox" class="idle-box">
+      <div class="idle-title">Camera Preview</div>
+      <div id="idleDesc" class="idle-desc">
+        Click Start Camera and allow webcam permissions to convert supported signs into text.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var RENDER_EVENT = "streamlit:render";
+  var COMPONENT_READY = "streamlit:componentReady";
+  var SET_COMPONENT_VALUE = "streamlit:setComponentValue";
+  var SET_FRAME_HEIGHT = "streamlit:setFrameHeight";
+
+  var HAND_CONNECTIONS = [
+    [0,1],[1,2],[2,3],[3,4],
+    [0,5],[5,6],[6,7],[7,8],
+    [0,9],[9,10],[10,11],[11,12],
+    [0,13],[13,14],[14,15],[15,16],
+    [0,17],[17,18],[18,19],[19,20],
+    [5,9],[9,13],[13,17]
+  ];
+  var FINGERTIPS = {4: true, 8: true, 12: true, 16: true, 20: true};
+
+  var startBtn = document.getElementById("startBtn");
+  var stopBtn = document.getElementById("stopBtn");
+  var errBanner = document.getElementById("errBanner");
+  var videoEl = document.getElementById("camVideo");
+  var overlayEl = document.getElementById("overlayCanvas");
+  var idleBox = document.getElementById("idleBox");
+  var idleDesc = document.getElementById("idleDesc");
+
+  var captureCanvas = document.createElement("canvas");
+  var captureCtx = captureCanvas.getContext("2d");
+
+  var stream = null;
+  var isRunning = false;
+  var mirrorFeed = true;
+  var seq = 0;
+  var inFlight = false;
+  var inFlightSince = 0;
+  var lastSendTime = 0;
+  var loopTimer = null;
+  var cfgErrMsg = "Camera access is unavailable. Please check your browser permissions and try again.";
+
+  function postToStreamlit(type, payload) {
+    var msg = Object.assign({ isStreamlitMessage: true, type: type }, payload || {});
+    window.parent.postMessage(msg, "*");
+  }
+
+  function sendValue(obj) {
+    postToStreamlit(SET_COMPONENT_VALUE, { value: obj, dataType: "json" });
+  }
+
+  function updateHeight() {
+    var h = Math.ceil(document.getElementById("root").scrollHeight) + 6;
+    postToStreamlit(SET_FRAME_HEIGHT, { height: h });
+  }
+
+  function showError(msg) {
+    errBanner.textContent = msg;
+    errBanner.style.display = "block";
+    updateHeight();
+  }
+
+  function clearError() {
+    errBanner.style.display = "none";
+    errBanner.textContent = "";
+    updateHeight();
+  }
+
+  function stopTracks() {
+    if (loopTimer) {
+      clearTimeout(loopTimer);
+      loopTimer = null;
+    }
+    if (stream) {
+      stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+      stream = null;
+    }
+    videoEl.srcObject = null;
+    videoEl.style.display = "none";
+    overlayEl.style.display = "none";
+    idleBox.style.display = "block";
+    isRunning = false;
+    inFlight = false;
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+    updateHeight();
+  }
+
+  function drawOverlay(hands, handDetected) {
+    if (!isRunning) return;
+    var w = overlayEl.clientWidth || 480;
+    var h = overlayEl.clientHeight || 360;
+    if (overlayEl.width !== w || overlayEl.height !== h) {
+      overlayEl.width = w;
+      overlayEl.height = h;
+    }
+    var ctx = overlayEl.getContext("2d");
+    ctx.clearRect(0, 0, w, h);
+
+    if (!handDetected || !hands || !hands.length) {
+      ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+      ctx.strokeStyle = "rgba(203, 213, 225, 1)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      if (typeof ctx.roundRect === "function") {
+        ctx.roundRect(12, 12, Math.min(310, w - 24), 34, 8);
+      } else {
+        ctx.rect(12, 12, Math.min(310, w - 24), 34);
+      }
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#334155";
+      ctx.font = "600 13px Inter, Segoe UI, sans-serif";
+      ctx.fillText("No hand detected - show hand to camera", 22, 33);
+      return;
+    }
+
+    hands.forEach(function (hand, hIdx) {
+      var rawPts = hand.points || [];
+      if (rawPts.length < 21) return;
+      var pts = rawPts.map(function (pt) {
+        var nx = mirrorFeed ? (1.0 - pt[0]) : pt[0];
+        var ny = pt[1];
+        return [
+          Math.max(0, Math.min(w - 1, nx * w)),
+          Math.max(0, Math.min(h - 1, ny * h))
+        ];
+      });
+
+      var alt = hIdx > 0;
+      var lineColor = alt ? "#14B8A6" : "#0EA5E9";
+      var jointColor = alt ? "#0F766E" : "#0284C7";
+      var tipColor = alt ? "#0369A1" : "#0D9488";
+
+      var minX = w, maxX = 0, minY = h, maxY = 0;
+      pts.forEach(function (p) {
+        if (p[0] < minX) minX = p[0];
+        if (p[0] > maxX) maxX = p[0];
+        if (p[1] < minY) minY = p[1];
+        if (p[1] > maxY) maxY = p[1];
+      });
+      var x1 = Math.max(2, minX - 16);
+      var y1 = Math.max(26, minY - 16);
+      var x2 = Math.min(w - 2, maxX + 16);
+      var y2 = Math.min(h - 2, maxY + 16);
+
+      ctx.strokeStyle = lineColor;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x1, y1, Math.max(10, x2 - x1), Math.max(10, y2 - y1));
+
+      ctx.beginPath();
+      HAND_CONNECTIONS.forEach(function (pair) {
+        var a = pts[pair[0]], b = pts[pair[1]];
+        ctx.moveTo(a[0], a[1]);
+        ctx.lineTo(b[0], b[1]);
+      });
+      ctx.stroke();
+
+      pts.forEach(function (p, idx) {
+        ctx.beginPath();
+        ctx.arc(p[0], p[1], idx === 0 ? 6 : (FINGERTIPS[idx] ? 5 : 4), 0, Math.PI * 2);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(p[0], p[1], idx === 0 ? 4 : (FINGERTIPS[idx] ? 3.5 : 2.8), 0, Math.PI * 2);
+        ctx.fillStyle = idx === 0 ? "#0F172A" : (FINGERTIPS[idx] ? tipColor : jointColor);
+        ctx.fill();
+      });
+
+      var badgeLabel = (hand.label || "Hand") + " | 21 pts";
+      ctx.fillStyle = jointColor;
+      ctx.fillRect(x1, Math.max(0, y1 - 22), 118, 22);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "600 12px Inter, Segoe UI, sans-serif";
+      ctx.fillText(badgeLabel, x1 + 6, Math.max(15, y1 - 7));
+    });
+  }
+
+  function scheduleNextCapture(delayMs) {
+    if (!isRunning) return;
+    if (loopTimer) clearTimeout(loopTimer);
+    loopTimer = setTimeout(captureAndSend, delayMs);
+  }
+
+  function captureAndSend() {
+    if (!isRunning || !stream) return;
+    var now = Date.now();
+    if (inFlight && (now - inFlightSince) < 450) {
+      scheduleNextCapture(40);
+      return;
+    }
+    if ((now - lastSendTime) < 85) {
+      scheduleNextCapture(85 - (now - lastSendTime));
+      return;
+    }
+    if (videoEl.readyState >= 2 && videoEl.videoWidth > 0 && videoEl.videoHeight > 0) {
+      var targetW = 480;
+      var targetH = Math.max(180, Math.round(videoEl.videoHeight * (targetW / videoEl.videoWidth)));
+      if (captureCanvas.width !== targetW || captureCanvas.height !== targetH) {
+        captureCanvas.width = targetW;
+        captureCanvas.height = targetH;
+      }
+      // Capture UNMIRRORED frame cleanly so MediaPipe handedness matches training!
+      captureCtx.drawImage(videoEl, 0, 0, targetW, targetH);
+      var dataUrl = captureCanvas.toDataURL("image/jpeg", 0.72);
+      inFlight = true;
+      inFlightSince = now;
+      lastSendTime = now;
+      seq += 1;
+      sendValue({ seq: seq, active: true, frame: dataUrl });
+    }
+    scheduleNextCapture(95);
+  }
+
+  startBtn.addEventListener("click", function () {
+    clearError();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showError(cfgErrMsg);
+      sendValue({ seq: ++seq, active: false, error: cfgErrMsg });
+      return;
+    }
+    startBtn.disabled = true;
+    navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+      audio: false
+    }).then(function (mediaStream) {
+      stream = mediaStream;
+      videoEl.srcObject = stream;
+      videoEl.play().catch(function () {});
+      isRunning = true;
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+      idleBox.style.display = "none";
+      videoEl.style.display = "block";
+      overlayEl.style.display = "block";
+      updateHeight();
+      scheduleNextCapture(120);
+    }).catch(function () {
+      stopTracks();
+      showError(cfgErrMsg);
+      sendValue({ seq: ++seq, active: false, error: cfgErrMsg });
+    });
+  });
+
+  stopBtn.addEventListener("click", function () {
+    stopTracks();
+    sendValue({ seq: ++seq, active: false, stopped: true });
+  });
+
+  window.addEventListener("pagehide", stopTracks);
+  window.addEventListener("beforeunload", stopTracks);
+
+  window.addEventListener("message", function (event) {
+    var data = event.data || {};
+    if (data.type !== RENDER_EVENT) return;
+    var args = data.args || {};
+    if (args.start_label) startBtn.textContent = args.start_label;
+    if (args.stop_label) stopBtn.textContent = args.stop_label;
+    if (args.camera_instructions) idleDesc.textContent = args.camera_instructions;
+    if (args.camera_error_msg) cfgErrMsg = args.camera_error_msg;
+    if (typeof args.mirror_feed === "boolean") {
+      mirrorFeed = args.mirror_feed;
+      videoEl.style.transform = mirrorFeed ? "scaleX(-1)" : "none";
+    }
+    var root = document.documentElement;
+    if (args.primary_color) root.style.setProperty("--primary-color", args.primary_color);
+    if (args.border_color) root.style.setProperty("--border-color", args.border_color);
+    if (args.secondary_bg) root.style.setProperty("--secondary-bg", args.secondary_bg);
+    if (args.text_color) root.style.setProperty("--text-color", args.text_color);
+    if (args.secondary_text) root.style.setProperty("--secondary-text", args.secondary_text);
+    if (args.card_radius) root.style.setProperty("--card-radius", args.card_radius + "px");
+
+    if (args.backend_error) {
+      showError(args.backend_error);
+    }
+    if (isRunning) {
+      inFlight = false;
+      drawOverlay(args.hands || [], !!args.hand_detected);
+    }
+    updateHeight();
+  });
+
+  if (window.ResizeObserver) {
+    new ResizeObserver(updateHeight).observe(document.getElementById("root"));
+  }
+  postToStreamlit(COMPONENT_READY, { apiVersion: 1 });
+  updateHeight();
+})();
+</script>
+</body>
+</html>

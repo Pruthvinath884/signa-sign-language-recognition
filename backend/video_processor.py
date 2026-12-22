@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 import gc
 import threading
 import time
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -97,6 +97,7 @@ class ProcessorSnapshot:
     avg_mediapipe_ms: float = 0.0
     avg_inference_ms: float = 0.0
     last_error: str = ""
+    detected_hands_payload: List[Dict[str, Any]] = field(default_factory=list)
 
 
 class RealtimeVideoProcessor:
@@ -139,6 +140,7 @@ class RealtimeVideoProcessor:
         self.inference_stride: int = DEFAULT_INFERENCE_STRIDE
         self.max_hands: int = 2
         self.public_overlay: bool = False
+        self.min_ready_frames: Optional[int] = None
         self.ui_heartbeat_timeout: float = 5.0
         self._last_ui_poll_time: float = time.monotonic()
         self._mm_extractor: Optional[MultimodalExtractor] = None
@@ -186,6 +188,7 @@ class RealtimeVideoProcessor:
         max_hands: int = 2,
         public_overlay: Optional[bool] = None,
         margin_threshold: Optional[float] = None,
+        min_ready_frames: Optional[int] = None,
     ) -> None:
         """Update performance and prediction stability parameters without restarting camera."""
         with self._lock:
@@ -195,6 +198,7 @@ class RealtimeVideoProcessor:
             self.max_hands = max(1, min(2, int(max_hands)))
             if public_overlay is not None:
                 self.public_overlay = bool(public_overlay)
+            self.min_ready_frames = min_ready_frames
             self.smoother.configure(smoothing_window)
             self.static_smoother.configure(min(3, max(2, smoothing_window)))
             self.text_manager.configure(
@@ -381,6 +385,7 @@ class RealtimeVideoProcessor:
                 avg_mediapipe_ms=self._snapshot.avg_mediapipe_ms,
                 avg_inference_ms=self._snapshot.avg_inference_ms,
                 last_error=self._snapshot.last_error,
+                detected_hands_payload=list(self._snapshot.detected_hands_payload),
             )
 
     def reset_external_session(self) -> None:
@@ -447,17 +452,37 @@ class RealtimeVideoProcessor:
             self._snapshot.confidence = 0.0
             self._snapshot.margin = 0.0
 
-    def process_external_bgr_frame(self, bgr_frame: np.ndarray) -> np.ndarray:
+    def process_external_bgr_frame(
+        self,
+        bgr_frame: np.ndarray,
+        *,
+        render_annotated: bool = True,
+    ) -> Optional[np.ndarray]:
         """
-        Process a single unmirrored BGR video frame arriving from a browser WebRTC
-        stream and return the RGB annotated preview frame.
+        Process a single unmirrored BGR video frame arriving from a browser stream
+        and optionally return the RGB annotated preview frame.
         """
         if not self._external_synced:
             self.reset_external_session()
         if bgr_frame.shape[1] > FRAME_WIDTH:
             new_h = max(1, int(round(bgr_frame.shape[0] * (FRAME_WIDTH / float(bgr_frame.shape[1])))))
             bgr_frame = cv2.resize(bgr_frame, (FRAME_WIDTH, new_h), interpolation=cv2.INTER_AREA)
-        return self._process_bgr_frame(bgr_frame, encode_jpeg=False, external_active=True)
+        return self._process_bgr_frame(
+            bgr_frame,
+            encode_jpeg=False,
+            render_annotated=render_annotated,
+            external_active=True,
+        )
+
+    def process_jpeg_base64_frame(self, data_url_or_b64: str) -> ProcessorSnapshot:
+        """Decode a browser-captured JPEG base64 frame and update recognition state."""
+        raw_b64 = data_url_or_b64.split(",", 1)[1] if "," in data_url_or_b64 else data_url_or_b64
+        jpg_bytes = base64.b64decode(raw_b64)
+        np_buf = np.frombuffer(jpg_bytes, dtype=np.uint8)
+        bgr_frame = cv2.imdecode(np_buf, cv2.IMREAD_COLOR)
+        if bgr_frame is not None and bgr_frame.size > 0:
+            self.process_external_bgr_frame(bgr_frame, render_annotated=False)
+        return self.get_snapshot(update_heartbeat=True)
 
     def _eval_smoothed_static(
         self,
@@ -479,9 +504,10 @@ class RealtimeVideoProcessor:
         bgr_frame: np.ndarray,
         *,
         encode_jpeg: bool = True,
+        render_annotated: bool = True,
         external_active: bool = False,
-    ) -> np.ndarray:
-        """Shared single-frame recognition pipeline used by both OpenCV thread and WebRTC callback."""
+    ) -> Optional[np.ndarray]:
+        """Shared single-frame recognition pipeline used by OpenCV thread and browser streams."""
         self._frame_counter += 1
         self._fps_frames += 1
 
@@ -496,12 +522,14 @@ class RealtimeVideoProcessor:
         else:
             det_res = self._last_det
 
-        annotated_rgb = HandDetector.render_annotated_rgb(
-            bgr_frame,
-            det_res,
-            mirror_display=self.mirror_feed,
-            public_overlay=use_public,
-        )
+        annotated_rgb: Optional[np.ndarray] = None
+        if render_annotated or encode_jpeg:
+            annotated_rgb = HandDetector.render_annotated_rgb(
+                bgr_frame,
+                det_res,
+                mirror_display=self.mirror_feed,
+                public_overlay=use_public,
+            )
 
         with self._lock:
             self._external_active = external_active
@@ -552,7 +580,10 @@ class RealtimeVideoProcessor:
                         self._static_hold_streak = 0
                         self.static_smoother.reset()
 
-                seq_tensor = self.sequence_buffer.get_sequence(feature_mode=active_mode)
+                seq_tensor = self.sequence_buffer.get_sequence(
+                    feature_mode=active_mode,
+                    min_ready_frames=self.min_ready_frames,
+                )
                 if seq_tensor is not None:
                     self._valid_step_counter += 1
                     if self._valid_step_counter == 1 or (self._valid_step_counter % self.inference_stride == 0):
@@ -663,6 +694,15 @@ class RealtimeVideoProcessor:
             else:
                 frame_jpeg, frame_data_uri = None, None
 
+            hands_payload: List[Dict[str, Any]] = []
+            if det_res is not None and det_res.hand_detected:
+                src_hands = det_res.detected_hands or ([det_res.landmarks] if det_res.landmarks is not None else [])
+                src_labels = list(det_res.handedness_list) if det_res.handedness_list else [det_res.handedness] * len(src_hands)
+                for h_idx, h_arr in enumerate(src_hands[:2]):
+                    lbl = "Hand" if use_public else (src_labels[h_idx] if h_idx < len(src_labels) else "Hand")
+                    pts = [[round(float(pt[0]), 4), round(float(pt[1]), 4)] for pt in h_arr[:21]]
+                    hands_payload.append({"label": lbl, "points": pts})
+
             self._snapshot = ProcessorSnapshot(
                 running=True,
                 frame_id=self._frame_counter,
@@ -692,7 +732,8 @@ class RealtimeVideoProcessor:
                 capture_fps=self._capture_fps,
                 avg_mediapipe_ms=self._ema_mp_ms,
                 avg_inference_ms=self._ema_inf_ms,
-                last_error="",
+                last_error=det_res.error_message if det_res and det_res.error_message else "",
+                detected_hands_payload=hands_payload,
             )
         return annotated_rgb
 

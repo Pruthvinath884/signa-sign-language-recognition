@@ -19,15 +19,17 @@ from backend.config import DEFAULT_CAMERA_INDEX, FRAME_HEIGHT, FRAME_WIDTH
 
 def detect_camera_backend_mode() -> str:
     """
-    Determine whether live recognition should capture via local OpenCV (`local`)
-    or browser WebRTC over HTTPS (`webrtc`).
+    Determine whether live recognition should capture via local OpenCV (`local`),
+    Streamlit browser-bridge over HTTPS/WSS (`browser`), or WebRTC (`webrtc`).
 
-    Override anytime with `SIGNA_CAMERA_MODE=local` or `SIGNA_CAMERA_MODE=webrtc`.
+    Override anytime with `SIGNA_CAMERA_MODE=local|browser|webrtc`.
     """
     override = os.environ.get("SIGNA_CAMERA_MODE", "auto").strip().lower()
     if override in ("local", "opencv"):
         return "local"
-    if override in ("webrtc", "cloud", "browser"):
+    if override in ("browser", "bridge", "cloud"):
+        return "browser"
+    if override in ("webrtc",):
         return "webrtc"
 
     cloud_env_keys = (
@@ -40,11 +42,11 @@ def detect_camera_backend_mode() -> str:
         "SIGNA_PUBLIC_CLOUD",
     )
     if any(os.environ.get(key) for key in cloud_env_keys):
-        return "webrtc"
+        return "browser"
     if Path("/mount/src").exists():
-        return "webrtc"
+        return "browser"
     if platform.system().lower() == "linux" and not list(Path("/dev").glob("video*")):
-        return "webrtc"
+        return "browser"
     return "local"
 
 

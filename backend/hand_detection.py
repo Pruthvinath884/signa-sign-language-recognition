@@ -8,6 +8,7 @@ automatic fallback to legacy mp.solutions.hands when available.
 
 from dataclasses import dataclass, field
 from pathlib import Path
+import tempfile
 import threading
 import time
 from typing import List, Optional, Tuple
@@ -53,14 +54,37 @@ class HandDetectionResult:
     error_message: str = ""
 
 
+_TASK_DOWNLOAD_LOCK = threading.Lock()
+
+
 def ensure_hand_landmarker_task(model_path: Path = HAND_LANDMARKER_TASK_FILE) -> Path:
-    """Download the official MediaPipe hand_landmarker.task bundle if missing."""
+    """Download the official MediaPipe hand_landmarker.task bundle safely with temp fallback."""
     model_path = Path(model_path)
-    if model_path.exists() and model_path.stat().st_size > 1_000_000:
-        return model_path
-    model_path.parent.mkdir(parents=True, exist_ok=True)
-    urllib.request.urlretrieve(HAND_LANDMARKER_MODEL_URL, model_path)
-    return model_path
+    fallback_path = Path(tempfile.gettempdir()) / "signa_models" / model_path.name
+    for candidate in (model_path, fallback_path):
+        if candidate.exists() and candidate.stat().st_size > 1_000_000:
+            return candidate
+
+    with _TASK_DOWNLOAD_LOCK:
+        for candidate in (model_path, fallback_path):
+            if candidate.exists() and candidate.stat().st_size > 1_000_000:
+                return candidate
+
+        dest = model_path
+        try:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            probe = dest.parent / ".write_probe"
+            probe.write_bytes(b"ok")
+            probe.unlink(missing_ok=True)
+        except OSError:
+            dest = fallback_path
+            dest.parent.mkdir(parents=True, exist_ok=True)
+
+        tmp_dest = dest.with_suffix(".task.tmp")
+        with urllib.request.urlopen(HAND_LANDMARKER_MODEL_URL, timeout=30) as resp:
+            tmp_dest.write_bytes(resp.read())
+        tmp_dest.replace(dest)
+        return dest
 
 
 class HandDetector:
@@ -98,10 +122,12 @@ class HandDetector:
                 from mediapipe.tasks.python.core import base_options
 
                 bundle_path = ensure_hand_landmarker_task(self.task_model_path)
+                cpu_delegate = getattr(getattr(base_options.BaseOptions, "Delegate", None), "CPU", None)
+                bo_kwargs = {"model_asset_path": str(bundle_path)}
+                if cpu_delegate is not None:
+                    bo_kwargs["delegate"] = cpu_delegate
                 options = vision.HandLandmarkerOptions(
-                    base_options=base_options.BaseOptions(
-                        model_asset_path=str(bundle_path)
-                    ),
+                    base_options=base_options.BaseOptions(**bo_kwargs),
                     running_mode=vision.RunningMode.VIDEO,
                     num_hands=self.max_num_hands,
                     min_hand_detection_confidence=self.min_detection_confidence,
@@ -195,7 +221,7 @@ class HandDetector:
                 error_message="Received empty camera frame.",
             )
 
-        rgb_frame = cv2.cvtColor(bgr_frame, cv2.COLOR_BGR2RGB)
+        rgb_frame = np.ascontiguousarray(cv2.cvtColor(bgr_frame, cv2.COLOR_BGR2RGB))
 
         if self.init_error:
             return HandDetectionResult(

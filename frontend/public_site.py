@@ -16,6 +16,7 @@ import uuid
 import weakref
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 from backend.camera import WebcamManager, detect_camera_backend_mode
 from backend.config import (
@@ -140,12 +141,27 @@ def _get_ice_servers_config() -> List[Dict[str, Any]]:
     ]
 
 
-def _get_webrtc_processor() -> RealtimeVideoProcessor:
-    """Return an isolated per-session processor for browser WebRTC streams."""
-    proc = st.session_state.get("webrtc_processor")
-    if isinstance(proc, RealtimeVideoProcessor):
-        return proc
+_WEBCAM_BRIDGE_DIR = Path(__file__).parent / "webcam_bridge"
+_webcam_bridge_component = components.declare_component(
+    "signa_webcam_bridge",
+    path=str(_WEBCAM_BRIDGE_DIR),
+)
 
+
+def _get_external_processor(
+    session_key: str = "browser_processor",
+    *,
+    min_detection_confidence: float = 0.42,
+    min_presence_confidence: float = 0.38,
+    min_tracking_confidence: float = 0.38,
+    landmark_stride: int = DEFAULT_LANDMARK_STRIDE,
+    inference_stride: int = DEFAULT_INFERENCE_STRIDE,
+    smoothing_window: int = DEFAULT_SMOOTHING_WINDOW,
+    stability_frames: int = DEFAULT_STABILITY_FRAMES,
+    min_ready_frames: Optional[int] = None,
+) -> RealtimeVideoProcessor:
+    """Return an isolated per-session processor for cloud browser or WebRTC video."""
+    proc = st.session_state.get(session_key)
     recognizer = get_recognizer()
     hands_needed = (
         2
@@ -155,33 +171,45 @@ def _get_webrtc_processor() -> RealtimeVideoProcessor:
         )
         else 1
     )
-    detector = HandDetector(
-        max_num_hands=hands_needed,
-        min_detection_confidence=0.55,
-        min_presence_confidence=0.55,
-        min_tracking_confidence=0.55,
-    )
-    weakref.finalize(detector, detector.close)
+    if not isinstance(proc, RealtimeVideoProcessor):
+        detector = HandDetector(
+            max_num_hands=hands_needed,
+            min_detection_confidence=min_detection_confidence,
+            min_presence_confidence=min_presence_confidence,
+            min_tracking_confidence=min_tracking_confidence,
+        )
+        weakref.finalize(detector, detector.close)
+        proc = RealtimeVideoProcessor(
+            webcam=None,
+            detector=detector,
+            recognizer=recognizer,
+        )
+        st.session_state[session_key] = proc
 
-    proc = RealtimeVideoProcessor(
-        webcam=None,
-        detector=detector,
-        recognizer=recognizer,
-    )
     proc.configure(
         mirror_feed=True,
-        landmark_stride=DEFAULT_LANDMARK_STRIDE,
-        inference_stride=DEFAULT_INFERENCE_STRIDE,
+        landmark_stride=landmark_stride,
+        inference_stride=inference_stride,
         confidence_threshold=DEFAULT_CONFIDENCE_THRESHOLD,
-        smoothing_window=DEFAULT_SMOOTHING_WINDOW,
-        stability_frames=DEFAULT_STABILITY_FRAMES,
+        smoothing_window=smoothing_window,
+        stability_frames=stability_frames,
         cooldown_seconds=DEFAULT_COOLDOWN_SECONDS,
         require_release=DEFAULT_REQUIRE_RELEASE_BEFORE_REPEAT,
         max_hands=hands_needed,
         public_overlay=True,
+        min_ready_frames=min_ready_frames,
     )
-    st.session_state["webrtc_processor"] = proc
     return proc
+
+
+def _get_webrtc_processor() -> RealtimeVideoProcessor:
+    """Return an isolated per-session processor for browser WebRTC streams."""
+    return _get_external_processor(
+        "webrtc_processor",
+        min_detection_confidence=0.42,
+        min_presence_confidence=0.38,
+        min_tracking_confidence=0.38,
+    )
 
 
 def release_active_camera_if_leaving(target_page: str) -> None:
@@ -192,10 +220,11 @@ def release_active_camera_if_leaving(target_page: str) -> None:
             if proc.is_owned_by(uid):
                 proc.stop()
             st.session_state.live_running = False
-        webrtc_proc = st.session_state.get("webrtc_processor")
-        if isinstance(webrtc_proc, RealtimeVideoProcessor):
-            webrtc_proc.stop_external_session()
-            st.session_state["webrtc_active"] = False
+        for ext_key, active_flag in (("webrtc_processor", "webrtc_active"), ("browser_processor", "browser_active")):
+            ext_proc = st.session_state.get(ext_key)
+            if isinstance(ext_proc, RealtimeVideoProcessor):
+                ext_proc.stop_external_session()
+            st.session_state[active_flag] = False
 
 
 def navigate_to(page_name: str) -> None:
@@ -243,9 +272,11 @@ def stop_recognition_camera() -> None:
     st.session_state.live_running = False
 
 
-def clear_gestured_words(use_webrtc: bool = False) -> None:
-    if use_webrtc:
+def clear_gestured_words(mode: Any = False) -> None:
+    if mode is True or mode == "webrtc":
         _get_webrtc_processor().clear_text()
+    elif mode == "browser":
+        _get_external_processor("browser_processor").clear_text()
     else:
         get_video_processor().clear_text()
 
@@ -653,7 +684,7 @@ def _render_webrtc_recognition_workspace(
             video_html_attrs={
                 "style": {
                     "width": "100%",
-                    "borderRadius": f"{int(cfg['design'].get('card_radius', 14))}px",
+                    "borderRadius": f"{int(cfg['design'].get('card_border_radius_px', 14))}px",
                     "border": f"1px solid {cfg['design']['border_color']}",
                 },
                 "autoPlay": True,
@@ -728,10 +759,129 @@ def _supported_signs_caption(recognizer: SignRecognizer) -> str:
     return f"Currently supported signs ({len(formatted)}): {preview_words}{suffix}"
 
 
+def _consume_bridge_payload(
+    proc: RealtimeVideoProcessor,
+    payload: Any,
+    cam_err_msg: str,
+) -> None:
+    """Idempotently consume a browser camera component payload once per sequence number."""
+    if not isinstance(payload, dict):
+        return
+    seq = int(payload.get("seq", 0) or 0)
+    if payload.get("active") and payload.get("frame"):
+        st.session_state["browser_active"] = True
+        st.session_state["browser_cam_error"] = ""
+        if seq != st.session_state.get("bridge_last_seq", -1):
+            st.session_state["bridge_last_seq"] = seq
+            proc.process_jpeg_base64_frame(payload["frame"])
+            st.session_state["bridge_tick"] = int(st.session_state.get("bridge_tick", 0)) + 1
+    elif payload.get("stopped") or payload.get("active") is False:
+        if st.session_state.get("browser_active"):
+            proc.stop_external_session()
+        st.session_state["browser_active"] = False
+        if payload.get("error"):
+            st.session_state["browser_cam_error"] = cam_err_msg
+
+
+@st.fragment
+def _render_browser_bridge_workspace(
+    cfg: Dict[str, Any],
+    rec_cfg: Dict[str, Any],
+    cam_err_msg: str,
+) -> None:
+    """Render zero-NAT HTTPS browser camera bridge + live MediaPipe overlay inside an isolated fragment."""
+    recognizer = get_recognizer()
+    recognizer.sync_with_disk()
+    proc = _get_external_processor(
+        "browser_processor",
+        min_detection_confidence=0.40,
+        min_presence_confidence=0.38,
+        min_tracking_confidence=0.38,
+        landmark_stride=1,
+        inference_stride=1,
+        smoothing_window=2,
+        stability_frames=2,
+        min_ready_frames=12,
+    )
+
+    # Pre-consume keyed state before rendering component so landmark overlay has zero frame lag
+    _consume_bridge_payload(proc, st.session_state.get("signa_browser_cam"), cam_err_msg)
+    pre_snap = proc.get_snapshot(update_heartbeat=False)
+    render_tick = int(st.session_state.get("bridge_tick", 0))
+
+    header_slot = st.empty()
+    left_col, right_col = st.columns([1.3, 1.0], gap="large")
+
+    with left_col:
+        payload = _webcam_bridge_component(
+            key="signa_browser_cam",
+            default=None,
+            start_label=rec_cfg["start_button_label"],
+            stop_label=rec_cfg["stop_button_label"],
+            camera_instructions=rec_cfg["camera_instructions"],
+            camera_error_msg=cam_err_msg,
+            primary_color=cfg["design"].get("primary_color", "#0284C7"),
+            border_color=cfg["design"].get("border_color", "#DCE7EF"),
+            secondary_bg=cfg["design"].get("secondary_background", "#F5FAFD"),
+            text_color=cfg["design"].get("main_text_color", "#172033"),
+            secondary_text=cfg["design"].get("secondary_text_color", "#526277"),
+            card_radius=int(cfg["design"].get("card_border_radius_px", 14)),
+            mirror_feed=True,
+            hand_detected=bool(pre_snap.hand_detected),
+            hands=list(pre_snap.detected_hands_payload),
+            backend_error=pre_snap.last_error or "",
+            render_tick=render_tick,
+        )
+        error_slot = st.empty()
+        paragraph_slot = st.empty()
+        help_slot = st.empty()
+
+    with right_col:
+        word_slot = st.empty()
+        words_slot = st.empty()
+        st.button(
+            rec_cfg["clear_button_label"],
+            key="rec_clear_words_browser",
+            type="secondary",
+            width="stretch",
+            on_click=clear_gestured_words,
+            args=("browser",),
+        )
+
+    _consume_bridge_payload(proc, payload, cam_err_msg)
+    snap = proc.get_snapshot(update_heartbeat=False)
+
+    is_active = bool(st.session_state.get("browser_active", False))
+    if not is_active:
+        extra_note = _supported_signs_caption(recognizer)
+        with header_slot.container():
+            st.subheader(rec_cfg["page_heading"])
+            st.caption(rec_cfg["page_subtitle"])
+            if extra_note:
+                st.caption(extra_note)
+        if rec_cfg.get("help_instructions"):
+            help_slot.caption(rec_cfg["help_instructions"])
+    else:
+        header_slot.empty()
+        help_slot.empty()
+
+    err_text = st.session_state.get("browser_cam_error") or (snap.last_error if snap.last_error else "")
+    if err_text:
+        error_slot.error(err_text)
+
+    word_slot.html(_render_running_word_card(snap, DEFAULT_CONFIDENCE_THRESHOLD, rec_cfg))
+    words_slot.html(_render_gestured_words_card(snap.history, rec_cfg))
+    paragraph_slot.html(_render_paragraph_card(snap.history, rec_cfg))
+
+
 def render_sign_recognition_page(cfg: Dict[str, Any]) -> None:
     rec_cfg = cfg["recognition"]
     cam_err_msg = rec_cfg["camera_unavailable_message"]
-    if detect_camera_backend_mode() == "webrtc":
+    backend_mode = detect_camera_backend_mode()
+    if backend_mode == "browser":
+        _render_browser_bridge_workspace(cfg, rec_cfg, cam_err_msg)
+        return
+    if backend_mode == "webrtc":
         _render_webrtc_recognition_workspace(cfg, rec_cfg, cam_err_msg)
         return
 
