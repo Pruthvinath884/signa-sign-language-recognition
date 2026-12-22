@@ -1,0 +1,11 @@
+{
+  "label": "HELLO",
+  "session_id": "s20261216_162437",
+  "sequence_length": 30,
+  "shape": [
+    30,
+    21,
+    3
+  ],
+  "recorded_at": "2026-12-16T16:25:11"
+}

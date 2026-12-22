@@ -1,0 +1,101 @@
+{
+  "realsign62": {
+    "name": "RealSign62 Fingerspelled ISL Alphabets",
+    "source_url": "https://github.com/RealSign62/RealSign-Indian-Sign-Language-Dataset",
+    "license_spdx": "CC0-1.0",
+    "commercial_ok": true,
+    "download_allowed": true,
+    "attribution": "RealSign62 Public Domain ISL Alphabet Database (CC0-1.0).",
+    "manual_instructions": ""
+  },
+  "ayesha_isl_alpha": {
+    "name": "Indian Sign Language Alphabet Image Dataset (ayesha-hannure)",
+    "source_url": "https://github.com/ayesha-hannure/Indian-Sign-Language-dataset",
+    "license_spdx": "Apache-2.0",
+    "commercial_ok": true,
+    "download_allowed": true,
+    "attribution": "ayesha-hannure/Indian-Sign-Language-dataset (Apache-2.0).",
+    "manual_instructions": ""
+  },
+  "include50_rtislt": {
+    "name": "INCLUDE-50 Pre-Extracted Holistic Landmark Sequences (RTISLT / AI4Bharat)",
+    "source_url": "https://github.com/Danshivam/RTISLT",
+    "license_spdx": "MIT + CC-BY-4.0 (INCLUDE-50)",
+    "commercial_ok": true,
+    "download_allowed": true,
+    "attribution": "INCLUDE (Sridhar et al., AI4Bharat, CC BY 4.0) + Danshivam/RTISLT MediaPipe Holistic extraction (MIT).",
+    "manual_instructions": ""
+  },
+  "include_hf_ccby": {
+    "name": "INCLUDE Extra Daily Words Video Subset (CC BY 4.0 via HuggingFace)",
+    "source_url": "https://huggingface.co/datasets/Angirekula/isl-isolated-40words",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "download_allowed": true,
+    "attribution": "Sridhar et al., INCLUDE (AI4Bharat, CC BY 4.0); strictly verified INCLUDE subset only (FRIEND, HOSPITAL, MARKET, OKAY, SCHOOL).",
+    "manual_instructions": ""
+  },
+  "include_zenodo_full": {
+    "name": "INCLUDE Raw Video Dataset (Zenodo Record 4010759)",
+    "source_url": "https://zenodo.org/record/4010759",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "download_allowed": true,
+    "attribution": "Sridhar et al., 'INCLUDE: A Large Scale Dataset for Indian Sign Language Recognition', ACM MM 2020 (CC BY 4.0).",
+    "manual_instructions": ""
+  },
+  "fdmse_isl": {
+    "name": "FDMSE-ISL Multi-View Dataset",
+    "source_url": "https://cs.rkmvu.ac.in/~isl/isl-dataset/",
+    "license_spdx": "Institutional Research Only",
+    "commercial_ok": false,
+    "download_allowed": false,
+    "attribution": "",
+    "manual_instructions": "Submit institutional request form at https://cs.rkmvu.ac.in/~isl/isl-dataset/ and await credentials from RKMVERI ARGISL."
+  },
+  "mendeley_islvt": {
+    "name": "ISLVT Sentence Video & Gloss Dataset (Mendeley 98mzk82wbb)",
+    "source_url": "https://data.mendeley.com/datasets/98mzk82wbb/1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "download_allowed": false,
+    "attribution": "",
+    "manual_instructions": "Mendeley CDN rejects non-browser downloads (HTTP 403). Open https://data.mendeley.com/datasets/98mzk82wbb/1 in a browser, click Download All, and extract into data/raw/mendeley_islvt/."
+  },
+  "mendeley_islan": {
+    "name": "ISLAN Alphanumeric Dataset (Mendeley rc349j45m5/1)",
+    "source_url": "https://data.mendeley.com/datasets/rc349j45m5/1",
+    "license_spdx": "CC-BY-4.0",
+    "commercial_ok": true,
+    "download_allowed": false,
+    "attribution": "",
+    "manual_instructions": "Open https://data.mendeley.com/datasets/rc349j45m5/1 in a browser to download and place files into data/raw/mendeley_islan/."
+  },
+  "iiita_robita": {
+    "name": "IIITA-ROBITA ISL Database",
+    "source_url": "https://robita.iiita.ac.in/dataset.php",
+    "license_spdx": "Academic Non-Commercial Only",
+    "commercial_ok": false,
+    "download_allowed": false,
+    "attribution": "",
+    "manual_instructions": "Host unreachable (DNS Errno 11001) and restricted to academic research."
+  },
+  "islrtc_dictionary": {
+    "name": "Government of India ISLRTC Dictionary",
+    "source_url": "https://divyangjan.depwd.gov.in/islrtc/",
+    "license_spdx": "Government Copyright (Reference Only)",
+    "commercial_ok": false,
+    "download_allowed": false,
+    "attribution": "",
+    "manual_instructions": "Do not scrape dictionary videos; view online strictly for human sign reference."
+  },
+  "huggingface_cislr": {
+    "name": "Exploration-Lab/CISLR",
+    "source_url": "https://huggingface.co/datasets/Exploration-Lab/CISLR",
+    "license_spdx": "AFL-3.0",
+    "commercial_ok": true,
+    "download_allowed": false,
+    "attribution": "",
+    "manual_instructions": "Gated Hugging Face dataset; requires manual HF login and acceptance on dataset card before huggingface_hub download."
+  }
+}

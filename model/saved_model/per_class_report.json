@@ -1,0 +1,672 @@
+{
+  "per_class_breakdown": [
+    {
+      "class": "BANK",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 6,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "BIG_LARGE",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 4,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "BIRD",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1,
+      "status": "Low Test Support",
+      "recommendation": "Collect more multi-session samples so test split has >= 2 clips."
+    },
+    {
+      "class": "BLACK",
+      "precision": 0.75,
+      "recall": 0.6,
+      "f1_score": 0.6667,
+      "support": 5,
+      "status": "Needs More Data",
+      "recommendation": "Add samples across varied lighting, angles, and signers; check class confusion."
+    },
+    {
+      "class": "BOY",
+      "precision": 0.6667,
+      "recall": 0.5,
+      "f1_score": 0.5714,
+      "support": 4,
+      "status": "Needs More Data",
+      "recommendation": "Add samples across varied lighting, angles, and signers; check class confusion."
+    },
+    {
+      "class": "BROTHER",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 5,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "CAR",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 4,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "CELL_PHONE",
+      "precision": 1.0,
+      "recall": 0.75,
+      "f1_score": 0.8571,
+      "support": 4,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "COURT",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 3,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "COW",
+      "precision": 0.6,
+      "recall": 1.0,
+      "f1_score": 0.75,
+      "support": 3,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "DEATH",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 5,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "DOG",
+      "precision": 1.0,
+      "recall": 0.8571,
+      "f1_score": 0.9231,
+      "support": 7,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "DRY",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1_score": 0.0,
+      "support": 0,
+      "status": "Low Test Support",
+      "recommendation": "Collect more multi-session samples so test split has >= 2 clips."
+    },
+    {
+      "class": "ELECTION",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 2,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "FALL",
+      "precision": 0.75,
+      "recall": 1.0,
+      "f1_score": 0.8571,
+      "support": 3,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "FAN",
+      "precision": 1.0,
+      "recall": 0.3333,
+      "f1_score": 0.5,
+      "support": 3,
+      "status": "Needs More Data",
+      "recommendation": "Add samples across varied lighting, angles, and signers; check class confusion."
+    },
+    {
+      "class": "FATHER",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 2,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "FRIEND",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1_score": 0.0,
+      "support": 3,
+      "status": "Needs More Data",
+      "recommendation": "Add samples across varied lighting, angles, and signers; check class confusion."
+    },
+    {
+      "class": "GIRL",
+      "precision": 0.3333,
+      "recall": 0.5,
+      "f1_score": 0.4,
+      "support": 2,
+      "status": "Needs More Data",
+      "recommendation": "Add samples across varied lighting, angles, and signers; check class confusion."
+    },
+    {
+      "class": "GOOD",
+      "precision": 0.4286,
+      "recall": 1.0,
+      "f1_score": 0.6,
+      "support": 3,
+      "status": "Needs More Data",
+      "recommendation": "Add samples across varied lighting, angles, and signers; check class confusion."
+    },
+    {
+      "class": "GOOD_MORNING",
+      "precision": 0.5,
+      "recall": 1.0,
+      "f1_score": 0.6667,
+      "support": 2,
+      "status": "Needs More Data",
+      "recommendation": "Add samples across varied lighting, angles, and signers; check class confusion."
+    },
+    {
+      "class": "HAPPY",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 3,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "HAT",
+      "precision": 1.0,
+      "recall": 0.8333,
+      "f1_score": 0.9091,
+      "support": 6,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "HELLO",
+      "precision": 1.0,
+      "recall": 0.6667,
+      "f1_score": 0.8,
+      "support": 12,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "HOSPITAL",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 4,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "HOT",
+      "precision": 0.625,
+      "recall": 0.8333,
+      "f1_score": 0.7143,
+      "support": 6,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "HOUSE",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1_score": 0.0,
+      "support": 0,
+      "status": "Low Test Support",
+      "recommendation": "Collect more multi-session samples so test split has >= 2 clips."
+    },
+    {
+      "class": "I",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 3,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "IT",
+      "precision": 1.0,
+      "recall": 0.6667,
+      "f1_score": 0.8,
+      "support": 9,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "LONG",
+      "precision": 1.0,
+      "recall": 0.8333,
+      "f1_score": 0.9091,
+      "support": 6,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "LOUD",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 6,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "MARKET",
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1_score": 0.6667,
+      "support": 4,
+      "status": "Needs More Data",
+      "recommendation": "Add samples across varied lighting, angles, and signers; check class confusion."
+    },
+    {
+      "class": "MONDAY",
+      "precision": 0.6667,
+      "recall": 1.0,
+      "f1_score": 0.8,
+      "support": 2,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "NEW",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 3,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "NO",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1,
+      "status": "Low Test Support",
+      "recommendation": "Collect more multi-session samples so test split has >= 2 clips."
+    },
+    {
+      "class": "OKAY",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 4,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "PAINT",
+      "precision": 0.75,
+      "recall": 1.0,
+      "f1_score": 0.8571,
+      "support": 3,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "PEN",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 2,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "PRIEST",
+      "precision": 0.5,
+      "recall": 1.0,
+      "f1_score": 0.6667,
+      "support": 1,
+      "status": "Low Test Support",
+      "recommendation": "Collect more multi-session samples so test split has >= 2 clips."
+    },
+    {
+      "class": "QUIET",
+      "precision": 0.4286,
+      "recall": 1.0,
+      "f1_score": 0.6,
+      "support": 3,
+      "status": "Needs More Data",
+      "recommendation": "Add samples across varied lighting, angles, and signers; check class confusion."
+    },
+    {
+      "class": "RED",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 2,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "SCHOOL",
+      "precision": 0.6,
+      "recall": 0.75,
+      "f1_score": 0.6667,
+      "support": 4,
+      "status": "Needs More Data",
+      "recommendation": "Add samples across varied lighting, angles, and signers; check class confusion."
+    },
+    {
+      "class": "SHOES",
+      "precision": 1.0,
+      "recall": 0.75,
+      "f1_score": 0.8571,
+      "support": 4,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "SHORT",
+      "precision": 1.0,
+      "recall": 0.8333,
+      "f1_score": 0.9091,
+      "support": 6,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "SMALL_LITTLE",
+      "precision": 0.8,
+      "recall": 1.0,
+      "f1_score": 0.8889,
+      "support": 4,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "STORE_OR_SHOP",
+      "precision": 0.8,
+      "recall": 1.0,
+      "f1_score": 0.8889,
+      "support": 4,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "SUMMER",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 3,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "TEACHER",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 3,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "THANK_YOU",
+      "precision": 0.7778,
+      "recall": 1.0,
+      "f1_score": 0.875,
+      "support": 7,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "TIME",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 3,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "TRAIN_TICKET",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 8,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "T_SHIRT",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 3,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "WHITE",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1,
+      "status": "Low Test Support",
+      "recommendation": "Collect more multi-session samples so test split has >= 2 clips."
+    },
+    {
+      "class": "WINDOW",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 3,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "YEAR",
+      "precision": 1.0,
+      "recall": 0.4286,
+      "f1_score": 0.6,
+      "support": 7,
+      "status": "Needs More Data",
+      "recommendation": "Add samples across varied lighting, angles, and signers; check class confusion."
+    },
+    {
+      "class": "YES",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 4,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    {
+      "class": "YOU_PLURAL",
+      "precision": 1.0,
+      "recall": 0.6667,
+      "f1_score": 0.8,
+      "support": 3,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    }
+  ],
+  "underperforming_classes": [
+    {
+      "class": "BIRD",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1,
+      "status": "Low Test Support",
+      "recommendation": "Collect more multi-session samples so test split has >= 2 clips."
+    },
+    {
+      "class": "BLACK",
+      "precision": 0.75,
+      "recall": 0.6,
+      "f1_score": 0.6667,
+      "support": 5,
+      "status": "Needs More Data",
+      "recommendation": "Add samples across varied lighting, angles, and signers; check class confusion."
+    },
+    {
+      "class": "BOY",
+      "precision": 0.6667,
+      "recall": 0.5,
+      "f1_score": 0.5714,
+      "support": 4,
+      "status": "Needs More Data",
+      "recommendation": "Add samples across varied lighting, angles, and signers; check class confusion."
+    },
+    {
+      "class": "DRY",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1_score": 0.0,
+      "support": 0,
+      "status": "Low Test Support",
+      "recommendation": "Collect more multi-session samples so test split has >= 2 clips."
+    },
+    {
+      "class": "FAN",
+      "precision": 1.0,
+      "recall": 0.3333,
+      "f1_score": 0.5,
+      "support": 3,
+      "status": "Needs More Data",
+      "recommendation": "Add samples across varied lighting, angles, and signers; check class confusion."
+    },
+    {
+      "class": "FRIEND",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1_score": 0.0,
+      "support": 3,
+      "status": "Needs More Data",
+      "recommendation": "Add samples across varied lighting, angles, and signers; check class confusion."
+    },
+    {
+      "class": "GIRL",
+      "precision": 0.3333,
+      "recall": 0.5,
+      "f1_score": 0.4,
+      "support": 2,
+      "status": "Needs More Data",
+      "recommendation": "Add samples across varied lighting, angles, and signers; check class confusion."
+    },
+    {
+      "class": "GOOD",
+      "precision": 0.4286,
+      "recall": 1.0,
+      "f1_score": 0.6,
+      "support": 3,
+      "status": "Needs More Data",
+      "recommendation": "Add samples across varied lighting, angles, and signers; check class confusion."
+    },
+    {
+      "class": "GOOD_MORNING",
+      "precision": 0.5,
+      "recall": 1.0,
+      "f1_score": 0.6667,
+      "support": 2,
+      "status": "Needs More Data",
+      "recommendation": "Add samples across varied lighting, angles, and signers; check class confusion."
+    },
+    {
+      "class": "HOUSE",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1_score": 0.0,
+      "support": 0,
+      "status": "Low Test Support",
+      "recommendation": "Collect more multi-session samples so test split has >= 2 clips."
+    },
+    {
+      "class": "MARKET",
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1_score": 0.6667,
+      "support": 4,
+      "status": "Needs More Data",
+      "recommendation": "Add samples across varied lighting, angles, and signers; check class confusion."
+    },
+    {
+      "class": "NO",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1,
+      "status": "Low Test Support",
+      "recommendation": "Collect more multi-session samples so test split has >= 2 clips."
+    },
+    {
+      "class": "PRIEST",
+      "precision": 0.5,
+      "recall": 1.0,
+      "f1_score": 0.6667,
+      "support": 1,
+      "status": "Low Test Support",
+      "recommendation": "Collect more multi-session samples so test split has >= 2 clips."
+    },
+    {
+      "class": "QUIET",
+      "precision": 0.4286,
+      "recall": 1.0,
+      "f1_score": 0.6,
+      "support": 3,
+      "status": "Needs More Data",
+      "recommendation": "Add samples across varied lighting, angles, and signers; check class confusion."
+    },
+    {
+      "class": "SCHOOL",
+      "precision": 0.6,
+      "recall": 0.75,
+      "f1_score": 0.6667,
+      "support": 4,
+      "status": "Needs More Data",
+      "recommendation": "Add samples across varied lighting, angles, and signers; check class confusion."
+    },
+    {
+      "class": "WHITE",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1,
+      "status": "Low Test Support",
+      "recommendation": "Collect more multi-session samples so test split has >= 2 clips."
+    },
+    {
+      "class": "YEAR",
+      "precision": 1.0,
+      "recall": 0.4286,
+      "f1_score": 0.6,
+      "support": 7,
+      "status": "Needs More Data",
+      "recommendation": "Add samples across varied lighting, angles, and signers; check class confusion."
+    }
+  ]
+}

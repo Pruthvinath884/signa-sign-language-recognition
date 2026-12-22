@@ -1,0 +1,993 @@
+{
+  "generated_at": "2026-12-22T14:19:36",
+  "dictionary_categories_target": [
+    "ISL Alphabet",
+    "Numbers",
+    "Greetings",
+    "Common Responses",
+    "Family",
+    "Food and Drinks",
+    "Education",
+    "Everyday Activities",
+    "Emotions",
+    "Directions",
+    "Time and Dates",
+    "Places",
+    "Relationships",
+    "Common Questions",
+    "Common Actions",
+    "Health-Related",
+    "Clothes & Colours",
+    "Nature & Society"
+  ],
+  "external_documented_reference_counts": {
+    "ISLRTC_Official_Lexicon": "10,000+ documented lexical signs (viewing reference only; not downloaded)",
+    "Exploration_Lab_CISLR": "~4,700 documented word classes (gated HuggingFace; not downloaded)",
+    "FDMSE_ISL_Corpus": "2,002 isolated words (institutional approval required; not downloaded)",
+    "AI4Bharat_INCLUDE_Full": "263 documented word signs across 15 categories (CC BY 4.0 Zenodo archives)",
+    "INCLUDE_50_Subset": "50 dynamic ISL word classes (accessible & downloaded via RTISLT/INCLUDE-50)",
+    "RealSign62_ISL_Alphabets": "26 fingerspelled ISL A-Z classes (CC0-1.0)"
+  },
+  "funnel_counts": {
+    "catalog_and_downloaded_documented_total": 114,
+    "accessible_downloaded_dynamic_classes": 57,
+    "accessible_downloaded_static_classes": 26,
+    "accessible_downloaded_total_unique_classes": 82,
+    "processed_dynamic_classes": 57,
+    "processed_static_classes": 26,
+    "trained_active_dynamic_classes": 57,
+    "trained_active_static_classes": 26,
+    "trained_total_unique_classes": 82,
+    "catalog_signs_needing_recordings": 32
+  },
+  "trained_dynamic_classes": [
+    "BANK",
+    "BIG_LARGE",
+    "BIRD",
+    "BLACK",
+    "BOY",
+    "BROTHER",
+    "CAR",
+    "CELL_PHONE",
+    "COURT",
+    "COW",
+    "DEATH",
+    "DOG",
+    "DRY",
+    "ELECTION",
+    "FALL",
+    "FAN",
+    "FATHER",
+    "FRIEND",
+    "GIRL",
+    "GOOD",
+    "GOOD_MORNING",
+    "HAPPY",
+    "HAT",
+    "HELLO",
+    "HOSPITAL",
+    "HOT",
+    "HOUSE",
+    "I",
+    "IT",
+    "LONG",
+    "LOUD",
+    "MARKET",
+    "MONDAY",
+    "NEW",
+    "NO",
+    "OKAY",
+    "PAINT",
+    "PEN",
+    "PRIEST",
+    "QUIET",
+    "RED",
+    "SCHOOL",
+    "SHOES",
+    "SHORT",
+    "SMALL_LITTLE",
+    "STORE_OR_SHOP",
+    "SUMMER",
+    "TEACHER",
+    "THANK_YOU",
+    "TIME",
+    "TRAIN_TICKET",
+    "T_SHIRT",
+    "WHITE",
+    "WINDOW",
+    "YEAR",
+    "YES",
+    "YOU_PLURAL"
+  ],
+  "trained_static_classes": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "J",
+    "K",
+    "L",
+    "M",
+    "N",
+    "O",
+    "P",
+    "Q",
+    "R",
+    "S",
+    "T",
+    "U",
+    "V",
+    "W",
+    "X",
+    "Y",
+    "Z"
+  ],
+  "accessible_dynamic_signs": {
+    "HELLO": {
+      "label": "HELLO",
+      "sources": [
+        "signa_native_webcam",
+        "include50_rtislt"
+      ],
+      "raw_samples": 44,
+      "category": "Core & Local Collected",
+      "modality": "dynamic_sequence",
+      "include_original_label": "48. Hello"
+    },
+    "NO": {
+      "label": "NO",
+      "sources": [
+        "signa_native_webcam"
+      ],
+      "raw_samples": 4,
+      "category": "Core & Local Collected",
+      "modality": "dynamic_sequence"
+    },
+    "THANK_YOU": {
+      "label": "THANK_YOU",
+      "sources": [
+        "signa_native_webcam",
+        "include50_rtislt"
+      ],
+      "raw_samples": 27,
+      "category": "Core & Local Collected",
+      "modality": "dynamic_sequence",
+      "include_original_label": "55. Thank you"
+    },
+    "YES": {
+      "label": "YES",
+      "sources": [
+        "signa_native_webcam"
+      ],
+      "raw_samples": 20,
+      "category": "Core & Local Collected",
+      "modality": "dynamic_sequence"
+    },
+    "LOUD": {
+      "label": "LOUD",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 21,
+      "category": "Adjectives",
+      "modality": "dynamic_sequence",
+      "include_original_label": "1. loud"
+    },
+    "QUIET": {
+      "label": "QUIET",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 21,
+      "category": "Adjectives",
+      "modality": "dynamic_sequence",
+      "include_original_label": "2. quiet"
+    },
+    "HAPPY": {
+      "label": "HAPPY",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 21,
+      "category": "Adjectives",
+      "modality": "dynamic_sequence",
+      "include_original_label": "3. happy"
+    },
+    "LONG": {
+      "label": "LONG",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 21,
+      "category": "Adjectives",
+      "modality": "dynamic_sequence",
+      "include_original_label": "78. long"
+    },
+    "SHORT": {
+      "label": "SHORT",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 22,
+      "category": "Adjectives",
+      "modality": "dynamic_sequence",
+      "include_original_label": "79. short"
+    },
+    "BIG_LARGE": {
+      "label": "BIG_LARGE",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 21,
+      "category": "Adjectives",
+      "modality": "dynamic_sequence",
+      "include_original_label": "83. big large"
+    },
+    "SMALL_LITTLE": {
+      "label": "SMALL_LITTLE",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 22,
+      "category": "Adjectives",
+      "modality": "dynamic_sequence",
+      "include_original_label": "84. small little"
+    },
+    "HOT": {
+      "label": "HOT",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 21,
+      "category": "Adjectives",
+      "modality": "dynamic_sequence",
+      "include_original_label": "87. hot"
+    },
+    "NEW": {
+      "label": "NEW",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 21,
+      "category": "Adjectives",
+      "modality": "dynamic_sequence",
+      "include_original_label": "91. new"
+    },
+    "GOOD": {
+      "label": "GOOD",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 21,
+      "category": "Adjectives",
+      "modality": "dynamic_sequence",
+      "include_original_label": "94. good"
+    },
+    "DRY": {
+      "label": "DRY",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 21,
+      "category": "Adjectives",
+      "modality": "dynamic_sequence",
+      "include_original_label": "97. dry"
+    },
+    "DOG": {
+      "label": "DOG",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 20,
+      "category": "Animals",
+      "modality": "dynamic_sequence",
+      "include_original_label": "1. Dog"
+    },
+    "BIRD": {
+      "label": "BIRD",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 25,
+      "category": "Animals",
+      "modality": "dynamic_sequence",
+      "include_original_label": "4. Bird"
+    },
+    "COW": {
+      "label": "COW",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 21,
+      "category": "Animals",
+      "modality": "dynamic_sequence",
+      "include_original_label": "5. Cow"
+    },
+    "HAT": {
+      "label": "HAT",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 20,
+      "category": "Clothes",
+      "modality": "dynamic_sequence",
+      "include_original_label": "37. Hat"
+    },
+    "T_SHIRT": {
+      "label": "T_SHIRT",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 20,
+      "category": "Clothes",
+      "modality": "dynamic_sequence",
+      "include_original_label": "42. T-Shirt"
+    },
+    "SHOES": {
+      "label": "SHOES",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 20,
+      "category": "Clothes",
+      "modality": "dynamic_sequence",
+      "include_original_label": "44. Shoes"
+    },
+    "RED": {
+      "label": "RED",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 20,
+      "category": "Colours",
+      "modality": "dynamic_sequence",
+      "include_original_label": "47. Red"
+    },
+    "BLACK": {
+      "label": "BLACK",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 20,
+      "category": "Colours",
+      "modality": "dynamic_sequence",
+      "include_original_label": "54. Black"
+    },
+    "WHITE": {
+      "label": "WHITE",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 20,
+      "category": "Colours",
+      "modality": "dynamic_sequence",
+      "include_original_label": "55. White"
+    },
+    "MONDAY": {
+      "label": "MONDAY",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 14,
+      "category": "Days_and_Time",
+      "modality": "dynamic_sequence",
+      "include_original_label": "67. Monday"
+    },
+    "YEAR": {
+      "label": "YEAR",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 15,
+      "category": "Days_and_Time",
+      "modality": "dynamic_sequence",
+      "include_original_label": "78. Year"
+    },
+    "TIME": {
+      "label": "TIME",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 15,
+      "category": "Days_and_Time",
+      "modality": "dynamic_sequence",
+      "include_original_label": "86. Time"
+    },
+    "FAN": {
+      "label": "FAN",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 15,
+      "category": "Electronics",
+      "modality": "dynamic_sequence",
+      "include_original_label": "53. Fan"
+    },
+    "CELL_PHONE": {
+      "label": "CELL_PHONE",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 14,
+      "category": "Electronics",
+      "modality": "dynamic_sequence",
+      "include_original_label": "54. Cell phone"
+    },
+    "GOOD_MORNING": {
+      "label": "GOOD_MORNING",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 21,
+      "category": "Greetings",
+      "modality": "dynamic_sequence",
+      "include_original_label": "51. Good Morning"
+    },
+    "WINDOW": {
+      "label": "WINDOW",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 14,
+      "category": "Home",
+      "modality": "dynamic_sequence",
+      "include_original_label": "28. Window"
+    },
+    "PEN": {
+      "label": "PEN",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 14,
+      "category": "Home",
+      "modality": "dynamic_sequence",
+      "include_original_label": "34. Pen"
+    },
+    "PAINT": {
+      "label": "PAINT",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 15,
+      "category": "Home",
+      "modality": "dynamic_sequence",
+      "include_original_label": "40. Paint"
+    },
+    "TEACHER": {
+      "label": "TEACHER",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 14,
+      "category": "Jobs",
+      "modality": "dynamic_sequence",
+      "include_original_label": "84. Teacher"
+    },
+    "PRIEST": {
+      "label": "PRIEST",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 15,
+      "category": "Jobs",
+      "modality": "dynamic_sequence",
+      "include_original_label": "91. Priest"
+    },
+    "CAR": {
+      "label": "CAR",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 20,
+      "category": "Means_of_Transportation",
+      "modality": "dynamic_sequence",
+      "include_original_label": "11. Car"
+    },
+    "TRAIN_TICKET": {
+      "label": "TRAIN_TICKET",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 21,
+      "category": "Means_of_Transportation",
+      "modality": "dynamic_sequence",
+      "include_original_label": "16. train ticket"
+    },
+    "FATHER": {
+      "label": "FATHER",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 20,
+      "category": "People",
+      "modality": "dynamic_sequence",
+      "include_original_label": "61. Father"
+    },
+    "BROTHER": {
+      "label": "BROTHER",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 21,
+      "category": "People",
+      "modality": "dynamic_sequence",
+      "include_original_label": "66. Brother"
+    },
+    "BOY": {
+      "label": "BOY",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 21,
+      "category": "People",
+      "modality": "dynamic_sequence",
+      "include_original_label": "77. Boy"
+    },
+    "GIRL": {
+      "label": "GIRL",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 20,
+      "category": "People",
+      "modality": "dynamic_sequence",
+      "include_original_label": "78. Girl"
+    },
+    "HOUSE": {
+      "label": "HOUSE",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 21,
+      "category": "Places",
+      "modality": "dynamic_sequence",
+      "include_original_label": "19. House"
+    },
+    "COURT": {
+      "label": "COURT",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 23,
+      "category": "Places",
+      "modality": "dynamic_sequence",
+      "include_original_label": "23. Court"
+    },
+    "STORE_OR_SHOP": {
+      "label": "STORE_OR_SHOP",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 22,
+      "category": "Places",
+      "modality": "dynamic_sequence",
+      "include_original_label": "28. Store or Shop"
+    },
+    "BANK": {
+      "label": "BANK",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 22,
+      "category": "Places",
+      "modality": "dynamic_sequence",
+      "include_original_label": "35. Bank"
+    },
+    "I": {
+      "label": "I",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 21,
+      "category": "Pronouns",
+      "modality": "dynamic_sequence",
+      "include_original_label": "40. I"
+    },
+    "IT": {
+      "label": "IT",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 21,
+      "category": "Pronouns",
+      "modality": "dynamic_sequence",
+      "include_original_label": "44. it"
+    },
+    "YOU_PLURAL": {
+      "label": "YOU_PLURAL",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 21,
+      "category": "Pronouns",
+      "modality": "dynamic_sequence",
+      "include_original_label": "46. you (plural)"
+    },
+    "SUMMER": {
+      "label": "SUMMER",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 14,
+      "category": "Seasons",
+      "modality": "dynamic_sequence",
+      "include_original_label": "61. Summer"
+    },
+    "FALL": {
+      "label": "FALL",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 15,
+      "category": "Seasons",
+      "modality": "dynamic_sequence",
+      "include_original_label": "64. Fall"
+    },
+    "ELECTION": {
+      "label": "ELECTION",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 14,
+      "category": "Society",
+      "modality": "dynamic_sequence",
+      "include_original_label": "14. Election"
+    },
+    "DEATH": {
+      "label": "DEATH",
+      "sources": [
+        "include50_rtislt"
+      ],
+      "raw_samples": 14,
+      "category": "Society",
+      "modality": "dynamic_sequence",
+      "include_original_label": "2. Death"
+    },
+    "SCHOOL": {
+      "label": "SCHOOL",
+      "sources": [
+        "include_hf_ccby"
+      ],
+      "raw_samples": 20,
+      "category": "Daily Living & Places",
+      "modality": "dynamic_sequence"
+    },
+    "HOSPITAL": {
+      "label": "HOSPITAL",
+      "sources": [
+        "include_hf_ccby"
+      ],
+      "raw_samples": 20,
+      "category": "Daily Living & Places",
+      "modality": "dynamic_sequence"
+    },
+    "MARKET": {
+      "label": "MARKET",
+      "sources": [
+        "include_hf_ccby"
+      ],
+      "raw_samples": 20,
+      "category": "Daily Living & Places",
+      "modality": "dynamic_sequence"
+    },
+    "FRIEND": {
+      "label": "FRIEND",
+      "sources": [
+        "include_hf_ccby"
+      ],
+      "raw_samples": 20,
+      "category": "Daily Living & Places",
+      "modality": "dynamic_sequence"
+    },
+    "OKAY": {
+      "label": "OKAY",
+      "sources": [
+        "include_hf_ccby"
+      ],
+      "raw_samples": 21,
+      "category": "Daily Living & Places",
+      "modality": "dynamic_sequence"
+    }
+  },
+  "accessible_static_signs": {
+    "A": {
+      "label": "A",
+      "sources": [
+        "realsign62",
+        "ayesha_isl_alpha"
+      ],
+      "raw_samples": 1386,
+      "category": "ISL Alphabet",
+      "modality": "static_image"
+    },
+    "B": {
+      "label": "B",
+      "sources": [
+        "realsign62",
+        "ayesha_isl_alpha"
+      ],
+      "raw_samples": 1386,
+      "category": "ISL Alphabet",
+      "modality": "static_image"
+    },
+    "C": {
+      "label": "C",
+      "sources": [
+        "realsign62",
+        "ayesha_isl_alpha"
+      ],
+      "raw_samples": 1386,
+      "category": "ISL Alphabet",
+      "modality": "static_image"
+    },
+    "D": {
+      "label": "D",
+      "sources": [
+        "realsign62",
+        "ayesha_isl_alpha"
+      ],
+      "raw_samples": 1386,
+      "category": "ISL Alphabet",
+      "modality": "static_image"
+    },
+    "E": {
+      "label": "E",
+      "sources": [
+        "realsign62",
+        "ayesha_isl_alpha"
+      ],
+      "raw_samples": 1386,
+      "category": "ISL Alphabet",
+      "modality": "static_image"
+    },
+    "F": {
+      "label": "F",
+      "sources": [
+        "realsign62",
+        "ayesha_isl_alpha"
+      ],
+      "raw_samples": 1386,
+      "category": "ISL Alphabet",
+      "modality": "static_image"
+    },
+    "G": {
+      "label": "G",
+      "sources": [
+        "realsign62",
+        "ayesha_isl_alpha"
+      ],
+      "raw_samples": 1386,
+      "category": "ISL Alphabet",
+      "modality": "static_image"
+    },
+    "H": {
+      "label": "H",
+      "sources": [
+        "realsign62",
+        "ayesha_isl_alpha"
+      ],
+      "raw_samples": 1385,
+      "category": "ISL Alphabet",
+      "modality": "static_image"
+    },
+    "I": {
+      "label": "I",
+      "sources": [
+        "realsign62",
+        "ayesha_isl_alpha"
+      ],
+      "raw_samples": 1385,
+      "category": "ISL Alphabet",
+      "modality": "static_image"
+    },
+    "J": {
+      "label": "J",
+      "sources": [
+        "realsign62",
+        "ayesha_isl_alpha"
+      ],
+      "raw_samples": 1387,
+      "category": "ISL Alphabet",
+      "modality": "static_image"
+    },
+    "K": {
+      "label": "K",
+      "sources": [
+        "realsign62",
+        "ayesha_isl_alpha"
+      ],
+      "raw_samples": 1386,
+      "category": "ISL Alphabet",
+      "modality": "static_image"
+    },
+    "L": {
+      "label": "L",
+      "sources": [
+        "realsign62",
+        "ayesha_isl_alpha"
+      ],
+      "raw_samples": 1386,
+      "category": "ISL Alphabet",
+      "modality": "static_image"
+    },
+    "M": {
+      "label": "M",
+      "sources": [
+        "realsign62",
+        "ayesha_isl_alpha"
+      ],
+      "raw_samples": 1386,
+      "category": "ISL Alphabet",
+      "modality": "static_image"
+    },
+    "N": {
+      "label": "N",
+      "sources": [
+        "realsign62",
+        "ayesha_isl_alpha"
+      ],
+      "raw_samples": 1386,
+      "category": "ISL Alphabet",
+      "modality": "static_image"
+    },
+    "O": {
+      "label": "O",
+      "sources": [
+        "realsign62",
+        "ayesha_isl_alpha"
+      ],
+      "raw_samples": 1386,
+      "category": "ISL Alphabet",
+      "modality": "static_image"
+    },
+    "P": {
+      "label": "P",
+      "sources": [
+        "realsign62",
+        "ayesha_isl_alpha"
+      ],
+      "raw_samples": 1386,
+      "category": "ISL Alphabet",
+      "modality": "static_image"
+    },
+    "Q": {
+      "label": "Q",
+      "sources": [
+        "realsign62",
+        "ayesha_isl_alpha"
+      ],
+      "raw_samples": 1386,
+      "category": "ISL Alphabet",
+      "modality": "static_image"
+    },
+    "R": {
+      "label": "R",
+      "sources": [
+        "realsign62",
+        "ayesha_isl_alpha"
+      ],
+      "raw_samples": 1386,
+      "category": "ISL Alphabet",
+      "modality": "static_image"
+    },
+    "S": {
+      "label": "S",
+      "sources": [
+        "realsign62",
+        "ayesha_isl_alpha"
+      ],
+      "raw_samples": 1386,
+      "category": "ISL Alphabet",
+      "modality": "static_image"
+    },
+    "T": {
+      "label": "T",
+      "sources": [
+        "realsign62",
+        "ayesha_isl_alpha"
+      ],
+      "raw_samples": 1386,
+      "category": "ISL Alphabet",
+      "modality": "static_image"
+    },
+    "U": {
+      "label": "U",
+      "sources": [
+        "realsign62",
+        "ayesha_isl_alpha"
+      ],
+      "raw_samples": 1386,
+      "category": "ISL Alphabet",
+      "modality": "static_image"
+    },
+    "V": {
+      "label": "V",
+      "sources": [
+        "realsign62",
+        "ayesha_isl_alpha"
+      ],
+      "raw_samples": 1386,
+      "category": "ISL Alphabet",
+      "modality": "static_image"
+    },
+    "W": {
+      "label": "W",
+      "sources": [
+        "realsign62",
+        "ayesha_isl_alpha"
+      ],
+      "raw_samples": 1386,
+      "category": "ISL Alphabet",
+      "modality": "static_image"
+    },
+    "X": {
+      "label": "X",
+      "sources": [
+        "realsign62",
+        "ayesha_isl_alpha"
+      ],
+      "raw_samples": 1386,
+      "category": "ISL Alphabet",
+      "modality": "static_image"
+    },
+    "Y": {
+      "label": "Y",
+      "sources": [
+        "realsign62",
+        "ayesha_isl_alpha"
+      ],
+      "raw_samples": 1386,
+      "category": "ISL Alphabet",
+      "modality": "static_image"
+    },
+    "Z": {
+      "label": "Z",
+      "sources": [
+        "realsign62",
+        "ayesha_isl_alpha"
+      ],
+      "raw_samples": 1386,
+      "category": "ISL Alphabet",
+      "modality": "static_image"
+    }
+  },
+  "signs_requiring_additional_recordings": [
+    "NAMASTE",
+    "WELCOME",
+    "BYE",
+    "PLEASE",
+    "SORRY",
+    "HELP",
+    "I_ME",
+    "YOU",
+    "NAME",
+    "STOP",
+    "FAMILY",
+    "MOTHER",
+    "WATER",
+    "FOOD",
+    "HOME",
+    "BOOK",
+    "ONE",
+    "TWO",
+    "THREE",
+    "FIVE",
+    "TODAY",
+    "TOMORROW",
+    "LEFT",
+    "RIGHT",
+    "BAD",
+    "WHAT",
+    "WHERE",
+    "MORE",
+    "COME",
+    "GO",
+    "WAIT",
+    "WORK"
+  ]
+}

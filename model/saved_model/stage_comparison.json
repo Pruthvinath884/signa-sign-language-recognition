@@ -1,0 +1,120 @@
+{
+  "evaluated_at": "2026-12-22T14:15:26",
+  "stages": [
+    {
+      "stage": "stage1_core4",
+      "version_id": "v_20261222_135021_stage1_core4",
+      "classes": 4,
+      "feature_mode": "two_hands_rel",
+      "num_features": 136,
+      "train_samples": 34,
+      "val_samples": 18,
+      "test_samples": 11,
+      "val_accuracy_best": 0.6111,
+      "test_accuracy": 1.0,
+      "macro_f1": 1.0,
+      "inference_mean_ms": 8.86,
+      "param_count": 144149
+    },
+    {
+      "stage": "stage3_common",
+      "version_id": "v_20261222_135128_stage3_common",
+      "classes": 28,
+      "feature_mode": "two_hands_rel",
+      "num_features": 136,
+      "train_samples": 375,
+      "val_samples": 71,
+      "test_samples": 110,
+      "val_accuracy_best": 0.9014,
+      "test_accuracy": 0.8,
+      "macro_f1": 0.7626,
+      "inference_mean_ms": 2.372,
+      "param_count": 145709
+    },
+    {
+      "stage": "stage4_full52",
+      "version_id": "v_20261222_141525_stage4_full52",
+      "classes": 57,
+      "feature_mode": "two_hands_rel",
+      "num_features": 136,
+      "train_samples": 758,
+      "val_samples": 125,
+      "test_samples": 218,
+      "val_accuracy_best": 0.88,
+      "test_accuracy": 0.8532,
+      "macro_f1": 0.8246,
+      "inference_mean_ms": 3.863,
+      "param_count": 233514
+    },
+    {
+      "stage": "stage4_full52_pose",
+      "version_id": "v_20261222_135516_stage4_full52_pose",
+      "classes": 57,
+      "feature_mode": "multimodal_pose",
+      "num_features": 160,
+      "train_samples": 758,
+      "val_samples": 125,
+      "test_samples": 218,
+      "val_accuracy_best": 0.984,
+      "test_accuracy": 0.9404,
+      "macro_f1": 0.9071,
+      "inference_mean_ms": 2.919,
+      "param_count": 156858
+    },
+    {
+      "stage": "stage2_static_realsign62",
+      "version_id": "stage2_static_realsign62",
+      "classes": 26,
+      "feature_mode": "two_hands_rel",
+      "num_features": 136,
+      "train_samples": 30616,
+      "val_samples": 2697,
+      "test_samples": 4079,
+      "val_accuracy_best": 0.9915,
+      "test_accuracy": 0.9159,
+      "macro_f1": 0.9239,
+      "inference_mean_ms": 0.662,
+      "param_count": 48875
+    }
+  ],
+  "core4_in_stage4": {
+    "HELLO": {
+      "class": "HELLO",
+      "precision": 1.0,
+      "recall": 0.6667,
+      "f1_score": 0.8,
+      "support": 12,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    "YES": {
+      "class": "YES",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 4,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    },
+    "NO": {
+      "class": "NO",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1,
+      "status": "Low Test Support",
+      "recommendation": "Collect more multi-session samples so test split has >= 2 clips."
+    },
+    "THANK_YOU": {
+      "class": "THANK_YOU",
+      "precision": 0.7778,
+      "recall": 1.0,
+      "f1_score": 0.875,
+      "support": 7,
+      "status": "Strong",
+      "recommendation": "Continue expanding cross-signer coverage."
+    }
+  },
+  "promoted_dynamic_version": "v_20261222_141525_stage4_full52",
+  "promoted_static_branch": true
+}

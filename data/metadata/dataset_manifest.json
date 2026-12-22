@@ -1,0 +1,113 @@
+{
+  "updated_at": "2026-12-22T13:38:58",
+  "data_root": "D:\\SlrsMpP\\data",
+  "sources": {
+    "include50_rtislt": {
+      "source_id": "include50_rtislt",
+      "name": "INCLUDE-50 Pre-Extracted Holistic Landmark Sequences (RTISLT / AI4Bharat)",
+      "source_url": "https://github.com/Danshivam/RTISLT",
+      "license_spdx": "MIT + CC-BY-4.0 (INCLUDE-50)",
+      "commercial_ok": true,
+      "modality": "dynamic_landmarks_npy",
+      "archive_path": "D:\\SlrsMpP\\data\\raw\\include50_rtislt\\RTISLT-main.zip",
+      "archive_bytes": 58722146,
+      "extracted_dir": "D:\\SlrsMpP\\data\\raw\\include50_rtislt\\extracted",
+      "extract_info": {
+        "archive": "RTISLT-main.zip",
+        "extracted_at": "2026-12-20T19:37:36",
+        "member_count": 1073,
+        "integrity_verified": true
+      },
+      "attribution": "INCLUDE (Sridhar et al., AI4Bharat, CC BY 4.0) + Danshivam/RTISLT MediaPipe Holistic extraction (MIT).",
+      "elapsed_seconds": 0.0,
+      "status": "downloaded_and_verified"
+    },
+    "realsign62": {
+      "source_id": "realsign62",
+      "name": "RealSign62 Fingerspelled ISL Alphabets",
+      "source_url": "https://github.com/RealSign62/RealSign-Indian-Sign-Language-Dataset",
+      "license_spdx": "CC0-1.0",
+      "commercial_ok": true,
+      "modality": "static_images",
+      "archive_path": "D:\\SlrsMpP\\data\\raw\\realsign62\\Dataset.zip",
+      "archive_bytes": 656689688,
+      "extracted_dir": "D:\\SlrsMpP\\data\\raw\\realsign62\\extracted",
+      "extract_info": {
+        "archive": "Dataset.zip",
+        "extracted_at": "2026-12-22T09:17:24",
+        "member_count": 26081,
+        "integrity_verified": true
+      },
+      "attribution": "RealSign62 Public Domain ISL Alphabet Database (CC0-1.0).",
+      "elapsed_seconds": 1.76,
+      "status": "downloaded_and_verified"
+    },
+    "ayesha_isl_alpha": {
+      "source_id": "ayesha_isl_alpha",
+      "name": "Indian Sign Language Alphabet Image Dataset (ayesha-hannure)",
+      "source_url": "https://github.com/ayesha-hannure/Indian-Sign-Language-dataset",
+      "license_spdx": "Apache-2.0",
+      "commercial_ok": true,
+      "modality": "static_images",
+      "archive_path": "D:\\SlrsMpP\\data\\raw\\ayesha_isl_alpha\\dataset_ISL.zip",
+      "archive_bytes": 120701659,
+      "extracted_dir": "D:\\SlrsMpP\\data\\raw\\ayesha_isl_alpha\\extracted",
+      "extract_info": {
+        "archive": "dataset_ISL.zip",
+        "extracted_at": "2026-12-20T19:41:25",
+        "member_count": 12637,
+        "integrity_verified": true
+      },
+      "attribution": "ayesha-hannure/Indian-Sign-Language-dataset (Apache-2.0).",
+      "elapsed_seconds": 0.35,
+      "status": "downloaded_and_verified"
+    },
+    "include_hf_ccby": {
+      "source_id": "include_hf_ccby",
+      "license_spdx": "CC-BY-4.0",
+      "words": [
+        "FRIEND",
+        "HOSPITAL",
+        "MARKET",
+        "OKAY",
+        "SCHOOL"
+      ],
+      "total_clips": 101,
+      "downloaded": 1,
+      "reused": 100,
+      "status": "downloaded_and_verified"
+    }
+  },
+  "restricted_or_manual": [
+    {
+      "source_id": "fdmse_isl",
+      "name": "FDMSE-ISL Multi-View Dataset",
+      "reason": "Submit institutional request form at https://cs.rkmvu.ac.in/~isl/isl-dataset/ and await credentials from RKMVERI ARGISL."
+    },
+    {
+      "source_id": "mendeley_islvt",
+      "name": "ISLVT Sentence Video & Gloss Dataset (Mendeley 98mzk82wbb)",
+      "reason": "Mendeley CDN rejects non-browser downloads (HTTP 403). Open https://data.mendeley.com/datasets/98mzk82wbb/1 in a browser, click Download All, and extract into data/raw/mendeley_islvt/."
+    },
+    {
+      "source_id": "mendeley_islan",
+      "name": "ISLAN Alphanumeric Dataset (Mendeley rc349j45m5/1)",
+      "reason": "Open https://data.mendeley.com/datasets/rc349j45m5/1 in a browser to download and place files into data/raw/mendeley_islan/."
+    },
+    {
+      "source_id": "iiita_robita",
+      "name": "IIITA-ROBITA ISL Database",
+      "reason": "Host unreachable (DNS Errno 11001) and restricted to academic research."
+    },
+    {
+      "source_id": "islrtc_dictionary",
+      "name": "Government of India ISLRTC Dictionary",
+      "reason": "Do not scrape dictionary videos; view online strictly for human sign reference."
+    },
+    {
+      "source_id": "huggingface_cislr",
+      "name": "Exploration-Lab/CISLR",
+      "reason": "Gated Hugging Face dataset; requires manual HF login and acceptance on dataset card before huggingface_hub download."
+    }
+  ]
+}

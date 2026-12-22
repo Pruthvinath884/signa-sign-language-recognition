@@ -1,0 +1,547 @@
+/* ============================================================================
+   Signa – Indian Sign Language Recognition Platform
+   Clean Public SaaS Stylesheet
+   ============================================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+    --bg-main: #FFFFFF;
+    --bg-secondary: #F5FAFD;
+    --primary-blue: #0284C7;
+    --teal-accent: #009F9A;
+    --text-dark: #172033;
+    --text-secondary: #526277;
+    --border-color: #DCE7EF;
+    --shadow-soft: 0 2px 14px rgba(23, 32, 51, 0.045);
+    --shadow-hover: 0 10px 28px rgba(2, 132, 199, 0.09);
+    --radius-lg: 18px;
+    --radius-md: 14px;
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+/* Global bright accessibility surface */
+html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
+    background-color: var(--bg-main) !important;
+    color: var(--text-dark) !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+}
+
+[data-testid="stMain"] {
+    overflow-y: auto !important;
+}
+
+[data-testid="stHeader"] {
+    background-color: rgba(255, 255, 255, 0.94) !important;
+    backdrop-filter: blur(8px);
+}
+
+/* Hide developer sidebar cleanly on the public platform */
+[data-testid="stSidebar"],
+[data-testid="collapsedControl"] {
+    display: none !important;
+}
+
+[data-testid="stMainBlockContainer"],
+.block-container {
+    padding-top: 3.6rem !important;
+    padding-bottom: 2.5rem !important;
+    padding-left: 2rem !important;
+    padding-right: 2rem !important;
+    max-width: 1180px !important;
+    overflow-x: clip;
+}
+
+@media (max-width: 768px) {
+    [data-testid="stMainBlockContainer"],
+    .block-container {
+        padding-top: 3.4rem !important;
+        padding-left: 1rem !important;
+        padding-right: 1rem !important;
+    }
+}
+
+h1, h2, h3, h4 {
+    color: var(--text-dark) !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.02em;
+}
+
+/* Header Brand Lockup */
+.nav-brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.25rem 0;
+}
+
+.nav-brand-name {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: var(--text-dark);
+    line-height: 1.1;
+}
+
+.nav-brand-sub {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--teal-accent);
+    line-height: 1.2;
+}
+
+.nav-divider {
+    border: none;
+    border-top: 1px solid var(--border-color);
+    margin: 0.65rem 0 1.45rem 0;
+}
+
+/* Hero Banner */
+.signa-hero {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 2rem 2.15rem;
+    box-shadow: var(--shadow-soft);
+    margin-bottom: 1.1rem;
+    width: 100%;
+}
+
+.signa-hero-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    background: #FFFFFF;
+    border: 1px solid var(--border-color);
+    color: var(--primary-blue);
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 0.3rem 0.78rem;
+    border-radius: 999px;
+    margin-bottom: 1rem;
+}
+
+.signa-hero-title {
+    font-size: clamp(1.85rem, 3.2vw, 2.55rem);
+    font-weight: 800;
+    color: var(--text-dark);
+    margin: 0 0 0.55rem 0;
+    line-height: 1.14;
+}
+
+.signa-hero-support {
+    font-size: 1.06rem;
+    font-weight: 600;
+    color: var(--teal-accent);
+    margin: 0 0 0.8rem 0;
+    line-height: 1.45;
+}
+
+.signa-hero-desc {
+    font-size: 0.98rem;
+    color: var(--text-secondary);
+    line-height: 1.65;
+    margin: 0;
+    max-width: 600px;
+}
+
+/* Section Headers */
+.section-heading {
+    font-size: 1.48rem;
+    font-weight: 800;
+    color: var(--text-dark);
+    margin: 1.6rem 0 0.35rem 0;
+    letter-spacing: -0.02em;
+}
+
+.section-sub {
+    font-size: 0.96rem;
+    color: var(--text-secondary);
+    margin: 0 0 1.1rem 0;
+    line-height: 1.55;
+}
+
+/* Responsive Grids */
+.signa-grid-4 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 1rem;
+    width: 100%;
+}
+
+.signa-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+    gap: 1rem;
+    width: 100%;
+}
+
+.signa-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 1.1rem;
+    width: 100%;
+}
+
+/* Public SaaS Cards */
+.feature-card {
+    background: var(--bg-main);
+    border: 1px solid var(--border-color);
+    border-top: 3px solid var(--primary-blue);
+    border-radius: var(--radius-md);
+    padding: 1.3rem 1.35rem;
+    box-shadow: var(--shadow-soft);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.feature-card.teal {
+    border-top-color: var(--teal-accent);
+}
+
+.feature-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hover);
+}
+
+.card-title {
+    font-size: 1.04rem;
+    font-weight: 700;
+    color: var(--text-dark);
+    margin-bottom: 0.45rem;
+}
+
+.card-body {
+    font-size: 0.92rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+
+.step-card {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 1.35rem;
+    box-shadow: var(--shadow-soft);
+}
+
+.step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    background: var(--primary-blue);
+    color: #FFFFFF;
+    font-weight: 800;
+    font-size: 0.9rem;
+    margin-bottom: 0.75rem;
+}
+
+.cta-banner {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 1.85rem 2rem;
+    margin-top: 1.75rem;
+    box-shadow: var(--shadow-soft);
+}
+
+/* Status Indicators */
+.status-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.65rem;
+    width: 100%;
+}
+
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.36rem 0.85rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    border: 1px solid transparent;
+}
+
+.status-ready {
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    border-color: var(--border-color);
+}
+
+.status-active {
+    background: #ECFDF5;
+    color: #065F46;
+    border-color: #A7F3D0;
+}
+
+.status-warn {
+    background: #FFFBEB;
+    color: #92400E;
+    border-color: #FDE68A;
+}
+
+.status-error {
+    background: #FEF2F2;
+    color: #991B1B;
+    border-color: #FECACA;
+}
+
+/* Sign Recognition Workspace Panels */
+.camera-idle-card {
+    background: var(--bg-secondary);
+    border: 1px dashed #B6D2E4;
+    border-radius: var(--radius-lg);
+    padding: 3.4rem 1.5rem;
+    text-align: center;
+}
+
+.word-display-card {
+    background: var(--bg-secondary);
+    border: 1.5px solid #BAE6FD;
+    border-radius: var(--radius-lg);
+    padding: 1.35rem 1.3rem;
+    text-align: center;
+    box-shadow: var(--shadow-soft);
+    margin-bottom: 0.9rem;
+}
+
+.word-display-kicker {
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--primary-blue);
+    margin-bottom: 0.35rem;
+}
+
+.word-display-value {
+    font-size: clamp(1.75rem, 2.8vw, 2.35rem);
+    font-weight: 800;
+    color: var(--text-dark);
+    line-height: 1.18;
+    margin-bottom: 0.35rem;
+}
+
+.word-display-sub {
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+}
+
+.gestured-words-card {
+    background: var(--bg-main);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 1rem 1.15rem;
+    box-shadow: var(--shadow-soft);
+    margin-bottom: 0.75rem;
+}
+
+.gestured-words-title {
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--teal-accent);
+    margin-bottom: 0.65rem;
+}
+
+.gestured-words-list {
+    max-height: 260px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.gestured-word-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.52rem 0.78rem;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+}
+
+.gestured-word-text {
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--text-dark);
+}
+
+.gestured-word-time {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.gestured-words-empty {
+    font-size: 0.9rem;
+    color: #8496AA;
+    padding: 0.65rem 0.1rem;
+}
+
+.text-output-card {
+    background: var(--bg-main);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 1rem 1.15rem;
+    box-shadow: var(--shadow-soft);
+    margin-bottom: 0.85rem;
+}
+
+.text-output-label {
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--teal-accent);
+    margin-bottom: 0.55rem;
+}
+
+.text-output-box {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-left: 4px solid var(--teal-accent);
+    border-radius: 10px;
+    padding: 0.95rem 1.1rem;
+    min-height: 92px;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--text-dark);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.text-output-placeholder {
+    color: #8496AA;
+    font-weight: 400;
+    font-size: 0.95rem;
+}
+
+.hint-card {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 0.95rem 1.1rem;
+    margin-top: 0.75rem;
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+    line-height: 1.55;
+}
+
+/* About & Supported Signs */
+.about-card {
+    background: var(--bg-main);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 1.4rem 1.5rem;
+    box-shadow: var(--shadow-soft);
+    height: 100%;
+}
+
+.sign-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    margin-top: 0.75rem;
+}
+
+.sign-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.42rem 0.95rem;
+    border-radius: 999px;
+    background: var(--bg-secondary);
+    border: 1px solid #BAE6FD;
+    color: var(--primary-blue);
+    font-weight: 700;
+    font-size: 0.9rem;
+}
+
+/* Rounded responsive preview & illustrations */
+[data-testid="stImage"] {
+    max-width: 100%;
+}
+
+[data-testid="stImage"] img {
+    border-radius: var(--radius-md);
+    max-width: 100% !important;
+    height: auto !important;
+    display: block;
+}
+
+/* Streamlit Buttons */
+.stButton > button {
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+    font-size: 0.9rem !important;
+    min-height: 40px !important;
+    transition: all 0.16s ease !important;
+}
+
+.stButton > button[kind="primary"]:not(:disabled) {
+    background-color: var(--primary-blue) !important;
+    color: #FFFFFF !important;
+    border: 1px solid var(--primary-blue) !important;
+    box-shadow: 0 3px 10px rgba(2, 132, 199, 0.18) !important;
+}
+
+.stButton > button[kind="primary"]:not(:disabled):hover {
+    background-color: #0369A1 !important;
+    border-color: #0369A1 !important;
+}
+
+.stButton > button[kind="secondary"]:not(:disabled) {
+    background-color: #FFFFFF !important;
+    color: var(--text-dark) !important;
+    border: 1px solid var(--border-color) !important;
+}
+
+.stButton > button[kind="secondary"]:not(:disabled):hover {
+    border-color: var(--primary-blue) !important;
+    color: var(--primary-blue) !important;
+    background-color: var(--bg-secondary) !important;
+}
+
+.stButton > button[kind="tertiary"]:not(:disabled) {
+    color: var(--text-secondary) !important;
+}
+
+.stButton > button[kind="tertiary"]:not(:disabled):hover {
+    color: var(--primary-blue) !important;
+    background-color: var(--bg-secondary) !important;
+}
+
+.stButton > button:disabled {
+    opacity: 0.48 !important;
+    cursor: not-allowed !important;
+}
+
+/* FAQ Expanders */
+.stExpander {
+    background: var(--bg-main) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: var(--radius-md) !important;
+    margin-bottom: 0.55rem !important;
+}
+
+/* Footer */
+.public-footer-wrap {
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border-color);
+}
+
+.public-footer-meta {
+    margin-top: 0.85rem;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+}

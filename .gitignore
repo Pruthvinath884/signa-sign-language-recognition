@@ -1,0 +1,51 @@
+# Python & Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Jupyter & Editor Artifacts
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.tmp
+*.part
+*.log
+
+# Secrets, Credentials & Environment Files
+.env
+.env.*
+.streamlit/secrets.toml
+*.pem
+*.key
+*.p12
+
+# Large Downloaded Datasets & Extracted Raw / Processed Caches
+data/raw/
+data/processed/
+dataset/processed/
+dataset/backups/
+dataset/snapshots/
+
+# Large Runtime Task Bundles (auto-downloaded on first run if absent)
+model/*.task
+
+# Large Model Versions, Intermediate Stages & Timestamped Backups
+model/saved_model/backups/
+model/saved_model/versions/
+model/saved_model/stages/
+model/saved_model/benchmarks/
+
+# Local Admin Draft Edits & Custom Runtime Uploads
+config/site_draft.json
+config/uploads/*
+!config/uploads/.gitkeep

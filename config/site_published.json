@@ -1,0 +1,166 @@
+{
+  "branding": {
+    "website_name": "Signa",
+    "brand_subtitle": "Indian Sign Language Recognition Platform",
+    "browser_tab_title": "Signa – Indian Sign Language Recognition Platform",
+    "tagline": "Breaking Communication Barriers.",
+    "supporting_tagline": "Communicate beyond words with AI-powered sign recognition.",
+    "website_description": "Signa helps bridge communication gaps by recognizing selected Indian Sign Language gestures through a webcam and converting them into readable text.",
+    "footer_brand_description": "Indian Sign Language Recognition Platform",
+    "logo_image": null
+  },
+  "home": {
+    "hero_badge": "Signa • Indian Sign Language Recognition Platform",
+    "hero_heading": "Breaking Communication Barriers.",
+    "hero_subtitle": "Communicate beyond words with AI-powered sign recognition.",
+    "hero_description": "Signa makes communication more accessible by recognizing selected sign language gestures and converting them into readable text.",
+    "hero_image": null,
+    "primary_cta_text": "Start Recognizing Signs",
+    "secondary_cta_text": "Learn About Signa",
+    "features_heading": "Making Communication Easier",
+    "features_subtitle": "Designed for simplicity, clarity, and everyday accessibility through your browser.",
+    "feature_cards": [
+      {
+        "title": "Real-Time Sign Recognition",
+        "description": "Recognize supported hand gestures through your webcam."
+      },
+      {
+        "title": "Simple Text Conversion",
+        "description": "Convert recognized signs into clear, readable text."
+      },
+      {
+        "title": "Easy to Use",
+        "description": "A simple interface designed for an accessible experience."
+      },
+      {
+        "title": "Accessible Communication",
+        "description": "Helping reduce communication barriers between people."
+      }
+    ],
+    "steps_heading": "How to Use Signa",
+    "steps_subtitle": "Start translating supported signs in just three simple steps.",
+    "steps": [
+      {
+        "title": "Open Sign Recognition.",
+        "description": "Select Sign Recognition from the top navigation or hero button."
+      },
+      {
+        "title": "Allow camera access and perform a supported sign.",
+        "description": "Grant webcam permission, press Start Camera, and show a sign clearly."
+      },
+      {
+        "title": "View the recognized text.",
+        "description": "See each recognized sign word appear live beside your camera preview."
+      }
+    ],
+    "cta_heading": "Accessible Sign-to-Text Experience",
+    "cta_description": "Currently supporting selected Indian Sign Language gestures: Hello, Yes, No, and Thank You."
+  },
+  "recognition": {
+    "page_heading": "Sign Recognition",
+    "page_subtitle": "Use your camera to perform a supported sign and see it converted into text. Supported signs: Hello, Yes, No, and Thank You.",
+    "camera_instructions": "Click Start Camera to view the live camera preview and running word.",
+    "help_instructions": "",
+    "start_button_label": "Start Camera",
+    "stop_button_label": "Stop Camera",
+    "recognized_word_heading": "Running Word",
+    "gestured_words_heading": "Gestured Words",
+    "paragraph_heading": "Paragraph Output",
+    "clear_button_label": "Clear Words",
+    "empty_recognition_message": "No gestured words yet.",
+    "empty_paragraph_message": "Your gestured words will appear here in paragraph form...",
+    "unrecognized_message": "Sign not recognized. Please try again.",
+    "camera_unavailable_message": "Camera access is unavailable. Please check your browser permissions and try again.",
+    "service_unavailable_message": "Service Unavailable"
+  },
+  "about": {
+    "page_heading": "About Signa",
+    "page_subtitle": "Bridging communication gaps through accessible sign-to-text technology.",
+    "banner_image": null,
+    "what_is_heading": "What is Signa?",
+    "what_is_body": "Signa is an accessibility-focused platform designed to recognize selected Indian Sign Language gestures and convert them into readable text.",
+    "purpose_heading": "Our Purpose",
+    "purpose_body": "Communication should be accessible to everyone. Signa aims to use technology to help bridge communication gaps between sign language users and people who may not understand sign language.",
+    "how_helps_heading": "How Signa Helps",
+    "how_helps_body": "Recognizing supported signs: Detects selected hand signs in real time from a standard camera.\nDisplaying readable text: Shows the recognized word clearly on screen.\nMaking interaction easier: Helps present everyday gestures cleanly.\nImproving accessibility: Offers a straightforward web experience without complex setup.",
+    "who_uses_heading": "Who Can Use Signa?",
+    "who_uses_body": "Sign language learners practicing common signs.\nIndividuals exploring accessible communication.\nEducators and accessibility advocates.\nPeople interested in sign language technology.",
+    "capabilities_heading": "Current Capabilities",
+    "capabilities_body": "The current version of Signa focuses on selected sign recognition for everyday expressions and supports individual signs rather than full Indian Sign Language vocabulary or continuous sentence-level translation.",
+    "supported_signs": [
+      "Hello",
+      "Yes",
+      "No",
+      "Thank You"
+    ]
+  },
+  "faq": {
+    "page_heading": "Help / FAQ",
+    "page_subtitle": "Answers to common questions about using Signa.",
+    "illustration_image": null,
+    "items": [
+      {
+        "question": "1. What is Signa?",
+        "answer": "Signa is an accessibility-focused Indian Sign Language Recognition Platform that uses your webcam to recognize selected hand gestures and display them as readable text."
+      },
+      {
+        "question": "2. How do I use Signa?",
+        "answer": "Open the Sign Recognition page, select Start Camera, allow camera permission when asked, and perform one of the supported signs clearly in front of your camera. The running recognized word appears beside the video preview."
+      },
+      {
+        "question": "3. How do I enable camera access?",
+        "answer": "When you click Start Camera, your browser may ask for permission to use the webcam. Choose Allow. If you previously blocked access, open your browser's site settings icon next to the address bar, allow Camera access for this site, and refresh the page. Also make sure no other application is currently using your camera."
+      },
+      {
+        "question": "4. Which signs can Signa currently recognize?",
+        "answer": "Signa currently supports four selected Indian Sign Language gestures: Hello, Yes, No, and Thank You."
+      },
+      {
+        "question": "5. What should I do if my sign is not recognized?",
+        "answer": "Make sure your hand is clearly visible inside the camera frame, avoid strong backlighting, hold the sign steadily for a moment, and try one supported gesture at a time."
+      },
+      {
+        "question": "6. Does Signa require a webcam?",
+        "answer": "Yes. Live sign recognition requires an active webcam on your laptop, desktop, or supported device so Signa can view your hand gestures."
+      },
+      {
+        "question": "7. Can I use Signa on a mobile device?",
+        "answer": "Signa's website layout adapts to tablets and mobile screens, though desktop or laptop browsers with a connected webcam generally provide the most reliable camera experience depending on device and browser support."
+      },
+      {
+        "question": "8. Does Signa support complete Indian Sign Language translation?",
+        "answer": "No. The current version recognizes selected individual signs (Hello, Yes, No, and Thank You) rather than complete Indian Sign Language or full conversational sentence translation. Support for additional signs is being developed further."
+      }
+    ]
+  },
+  "footer": {
+    "description": "Indian Sign Language Recognition Platform",
+    "copyright_text": "© 2026 Signa. All rights reserved.",
+    "show_footer_nav": false,
+    "nav_labels": {
+      "Home": "Home",
+      "Sign Recognition": "Sign Recognition",
+      "About Signa": "About Signa",
+      "Help / FAQ": "Help / FAQ"
+    }
+  },
+  "design": {
+    "primary_color": "#0284C7",
+    "secondary_color": "#009F9A",
+    "accent_color": "#009F9A",
+    "main_background": "#FFFFFF",
+    "secondary_background": "#F5FAFD",
+    "main_text_color": "#172033",
+    "secondary_text_color": "#526277",
+    "border_color": "#DCE7EF",
+    "font_family": "Inter",
+    "heading_font_size_px": 40,
+    "body_font_size_px": 16,
+    "button_font_size_px": 14,
+    "card_border_radius_px": 14,
+    "button_border_radius_px": 10,
+    "card_shadow_intensity": "subtle",
+    "section_spacing_px": 24,
+    "content_width_px": 1180
+  }
+}

@@ -1,0 +1,13 @@
+streamlit>=1.40.0
+opencv-python>=4.9.0
+mediapipe>=0.10.30
+numpy>=1.26.0
+tensorflow>=2.18.0
+scikit-learn>=1.4.0
+pandas>=2.2.0
+matplotlib>=3.8.0
+pyttsx3>=2.90
+psutil>=5.9.0
+requests>=2.31.0
+nbformat>=5.9.0
+jupyter>=1.0.0
