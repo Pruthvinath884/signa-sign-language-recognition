@@ -149,7 +149,7 @@ python -m model.train_isl_stages --run-stage4-only
    - When running locally (`http://localhost:8501`), `backend.camera.detect_camera_backend_mode()` selects OpenCV `WebcamManager` (`cv2.VideoCapture`) on the host. Ensure OS camera privacy permissions allow Python/terminal camera access and no other process locks camera index `0`.
    - Launch with `streamlit run app.py --server.port 8501 --server.headless true`.
 2. **Streamlit Community Cloud (Recommended Public HTTPS Hosting):**
-   - Push `main` branch (`app.py` entry point) with `requirements.txt`, `packages.txt` (`libgl1`, `libglib2.0-0`, `libsm6`, `libxext6`, `libxrender1`), and `.streamlit/config.toml` (`enableCORS = true`, `enableXsrfProtection = true`).
+   - Push `main` branch (`app.py` entry point) with `requirements.txt`, `packages.txt` (`libgl1`, `libegl1`, `libgles2`, `libglib2.0-0`, `libsm6`, `libxext6`, `libxrender1`), and `.streamlit/config.toml` (`enableCORS = true`, `enableXsrfProtection = true`).
    - Connect your GitHub repository (`Pruthvinath884/signa-sign-language-recognition`), branch `main`, main file `app.py` on **Streamlit Community Cloud** (supports automatic redeploy on pushes to `main`).
    - On headless cloud hosts, Signa automatically switches `Sign Recognition` to its built-in browser camera bridge (`frontend/webcam_bridge` over HTTPS/WSS, zero TURN setup required) so remote visitors grant browser camera permissions directly over HTTPS (`SIGNA_CAMERA_MODE=auto|browser|local|webrtc`).
    - Optional environment variables / Streamlit **Secrets** (`Settings -> Secrets`, never commit `.streamlit/secrets.toml` or `.env`):

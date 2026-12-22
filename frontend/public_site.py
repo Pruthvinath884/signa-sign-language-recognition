@@ -829,7 +829,7 @@ def _render_browser_bridge_workspace(
             mirror_feed=True,
             hand_detected=bool(pre_snap.hand_detected),
             hands=list(pre_snap.detected_hands_payload),
-            backend_error=pre_snap.last_error or "",
+            backend_error="",
             render_tick=render_tick,
         )
         error_slot = st.empty()
@@ -865,7 +865,14 @@ def _render_browser_bridge_workspace(
         header_slot.empty()
         help_slot.empty()
 
-    err_text = st.session_state.get("browser_cam_error") or (snap.last_error if snap.last_error else "")
+    if snap.last_error:
+        print(f"[Signa Cloud Runtime] {snap.last_error}", flush=True)
+        err_text = rec_cfg.get(
+            "service_unavailable_message",
+            "Sign recognition service is temporarily unavailable. Please try again shortly.",
+        )
+    else:
+        err_text = st.session_state.get("browser_cam_error") or ""
     if err_text:
         error_slot.error(err_text)
 
