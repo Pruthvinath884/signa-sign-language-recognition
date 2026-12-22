@@ -654,7 +654,8 @@ def build_theme_override_css(cfg: Dict[str, Any]) -> str:
     """Generate sanitized CSS override block matching published or draft design tokens."""
     d = normalize_site_config(cfg)["design"]
     font_meta = SAFE_FONT_FAMILIES.get(d["font_family"], SAFE_FONT_FAMILIES["Inter"])
-    font_import = f"@import url('{font_meta['import']}');" if font_meta["import"] else ""
+    font_import = f"@import url('{font_meta['import']}');\n" if font_meta["import"] else ""
+    kannada_import = "@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;500;600;700&display=swap');"
     shadow_css = SHADOW_LEVELS.get(d["card_shadow_intensity"], SHADOW_LEVELS["subtle"])
     card_r = int(d["card_border_radius_px"])
     hero_r = max(card_r + 4, 10)
@@ -666,7 +667,7 @@ def build_theme_override_css(cfg: Dict[str, Any]) -> str:
     width_px = int(d["content_width_px"])
 
     return (
-        f"<style>\n{font_import}\n"
+        f"<style>\n{font_import}{kannada_import}\n"
         ":root {\n"
         f"  --bg-main: {d['main_background']};\n"
         f"  --bg-secondary: {d['secondary_background']};\n"

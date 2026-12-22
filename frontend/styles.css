@@ -3,7 +3,7 @@
    Clean Public SaaS Stylesheet
    ============================================================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Kannada:wght@400;500;600;700&display=swap');
 
 :root {
     --bg-main: #FFFFFF;
@@ -424,6 +424,21 @@ h1, h2, h3, h4 {
     color: #8496AA;
     font-weight: 400;
     font-size: 0.95rem;
+}
+
+.kannada-output-card {
+    border-color: #BAE6FD;
+}
+
+.kannada-output-label {
+    color: var(--primary-blue);
+}
+
+.kannada-output-box {
+    font-family: 'Noto Sans Kannada', 'Nirmala UI', 'Tunga', 'Inter', sans-serif !important;
+    border-left: 4px solid var(--primary-blue);
+    font-size: 1.22rem;
+    line-height: 1.75;
 }
 
 .hint-card {

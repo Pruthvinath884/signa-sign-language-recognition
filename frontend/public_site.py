@@ -41,6 +41,7 @@ from backend.site_content import (
     load_uploaded_image_data_uri,
 )
 from backend.text_output import format_event_timestamp
+from backend.translation import translate_english_to_kannada
 from backend.video_processor import ProcessorSnapshot, RealtimeVideoProcessor
 from frontend.visuals import render_accessibility_hero_svg, render_signa_logo_svg
 
@@ -111,6 +112,10 @@ def init_public_session_state() -> None:
         "nav_page": "Home",
         "live_running": False,
         "live_camera_error": "",
+        "kannada_text": "",
+        "kannada_source": "",
+        "kannada_error": "",
+        "paragraph_view_mode": "Show Both",
     }
     for key, val in defaults.items():
         if key not in st.session_state:
@@ -280,6 +285,10 @@ def clear_gestured_words(mode: Any = False) -> None:
         _get_external_processor("browser_processor").clear_text()
     else:
         get_video_processor().clear_text()
+    st.session_state["kannada_text"] = ""
+    st.session_state["kannada_source"] = ""
+    st.session_state["kannada_error"] = ""
+    st.session_state["paragraph_view_mode"] = "Show Both"
 
 
 def _render_brand_mark(cfg: Dict[str, Any], size: int = 36) -> str:
@@ -614,17 +623,24 @@ def _render_gestured_words_card(history: List[Any], rec_cfg: Dict[str, str]) -> 
     )
 
 
+def build_english_paragraph(history: List[Any]) -> str:
+    """Build the ordered English paragraph string from recognized word history."""
+    if not history:
+        return ""
+    ordered_words = [format_sign_label(ev.gesture) for ev in reversed(history)]
+    return " ".join(w for w in ordered_words if w).strip()
+
+
 def _render_paragraph_card(history: List[Any], rec_cfg: Dict[str, str]) -> str:
     heading = html.escape(rec_cfg["paragraph_heading"])
-    if not history:
+    paragraph = build_english_paragraph(history)
+    if not paragraph:
         body = (
             '<div class="text-output-box">'
             f'<span class="text-output-placeholder">{html.escape(rec_cfg["empty_paragraph_message"])}</span>'
             '</div>'
         )
     else:
-        ordered_words = [format_sign_label(ev.gesture) for ev in reversed(history)]
-        paragraph = " ".join(ordered_words)
         body = f'<div class="text-output-box">{html.escape(paragraph)}</div>'
     return (
         '<div class="text-output-card" style="margin-top:0.85rem;">'
@@ -632,6 +648,159 @@ def _render_paragraph_card(history: List[Any], rec_cfg: Dict[str, str]) -> str:
         f'{body}'
         '</div>'
     )
+
+
+def _render_kannada_card_html(kannada_text: str) -> str:
+    return (
+        '<div class="text-output-card kannada-output-card" style="margin-top:0.65rem;">'
+        '<div class="text-output-label kannada-output-label">Kannada Translation</div>'
+        f'<div class="text-output-box kannada-output-box" lang="kn">{html.escape(kannada_text)}</div>'
+        '</div>'
+    )
+
+
+def _render_copy_kannada_button(kannada_text: str, cfg: Dict[str, Any]) -> None:
+    text_json = json.dumps(kannada_text, ensure_ascii=False)
+    border = html.escape(cfg["design"].get("border_color", "#DCE7EF"))
+    primary = html.escape(cfg["design"].get("primary_color", "#0284C7"))
+    txt_col = html.escape(cfg["design"].get("main_text_color", "#172033"))
+    btn_r = int(cfg["design"].get("button_border_radius_px", 10))
+    components.html(
+        f"""
+        <!DOCTYPE html>
+        <html>
+        <head><meta charset="utf-8"/></head>
+        <body style="margin:0;padding:0;background:transparent;overflow:hidden;font-family:Inter,'Segoe UI',sans-serif;">
+          <button id="copyKnBtn" type="button" style="
+            height:38px; padding:0 16px; border-radius:{btn_r}px;
+            background:#FFFFFF; color:{txt_col}; border:1px solid {border};
+            font-size:13.5px; font-weight:600; cursor:pointer; width:100%;
+            transition:border-color 140ms ease, color 140ms ease;">
+            Copy Kannada Output
+          </button>
+          <script>
+            (function() {{
+              var val = {text_json};
+              var btn = document.getElementById("copyKnBtn");
+              btn.addEventListener("mouseenter", function() {{ btn.style.borderColor = "{primary}"; }});
+              btn.addEventListener("mouseleave", function() {{ btn.style.borderColor = "{border}"; }});
+              btn.addEventListener("click", function() {{
+                function markCopied() {{
+                  btn.textContent = "Copied Kannada Translation";
+                  btn.style.color = "{primary}";
+                  btn.style.borderColor = "{primary}";
+                  setTimeout(function() {{
+                    btn.textContent = "Copy Kannada Output";
+                    btn.style.color = "{txt_col}";
+                    btn.style.borderColor = "{border}";
+                  }}, 1800);
+                }}
+                if (navigator.clipboard && navigator.clipboard.writeText) {{
+                  navigator.clipboard.writeText(val).then(markCopied).catch(function() {{
+                    fallbackCopy();
+                  }});
+                }} else {{
+                  fallbackCopy();
+                }}
+                function fallbackCopy() {{
+                  var ta = document.createElement("textarea");
+                  ta.value = val;
+                  ta.style.position = "fixed";
+                  ta.style.opacity = "0";
+                  document.body.appendChild(ta);
+                  ta.focus();
+                  ta.select();
+                  try {{ document.execCommand("copy"); markCopied(); }} catch (e) {{}}
+                  document.body.removeChild(ta);
+                }}
+              }});
+            }})();
+          </script>
+        </body>
+        </html>
+        """,
+        height=42,
+    )
+
+
+def _on_para_view_change(widget_key: str) -> None:
+    st.session_state["paragraph_view_mode"] = st.session_state.get(widget_key, "Show Both")
+
+
+def _render_kannada_translation_section(
+    cfg: Dict[str, Any],
+    *,
+    get_current_history,
+    key_prefix: str,
+    allow_click_while_streaming: bool = False,
+) -> bool:
+    """
+    Render the Translate to Kannada controls, Show English / Show Kannada view toggle,
+    loading state, error feedback, and Kannada Unicode card below the English paragraph.
+
+    Returns:
+        True if the English paragraph card should be displayed; False if user selected Show Kannada only.
+    """
+    current_para = build_english_paragraph(get_current_history())
+
+    c_btn, c_view = st.columns([1.0, 1.35], vertical_alignment="center")
+    with c_btn:
+        clicked = st.button(
+            "Translate to Kannada",
+            key=f"{key_prefix}_translate_kn",
+            type="secondary",
+            width="stretch",
+            disabled=(not current_para) and (not allow_click_while_streaming),
+        )
+    toggle_slot = c_view.empty()
+
+    if clicked:
+        fresh_para = build_english_paragraph(get_current_history())
+        if not fresh_para:
+            st.session_state["kannada_error"] = "Generate an English paragraph first before translating to Kannada."
+        else:
+            with st.spinner("Translating paragraph to Kannada..."):
+                res = translate_english_to_kannada(fresh_para)
+            if res.ok:
+                st.session_state["kannada_text"] = res.translated_text
+                st.session_state["kannada_source"] = res.source_text
+                st.session_state["kannada_error"] = ""
+                if st.session_state.get("paragraph_view_mode") not in ("Show Both", "Show English", "Show Kannada"):
+                    st.session_state["paragraph_view_mode"] = "Show Both"
+            else:
+                st.session_state["kannada_error"] = res.error_message
+
+    kn_err = st.session_state.get("kannada_error", "")
+    if kn_err:
+        st.error(kn_err)
+
+    kn_text = st.session_state.get("kannada_text", "").strip()
+    view_mode = st.session_state.get("paragraph_view_mode", "Show Both")
+    if kn_text:
+        view_options = ["Show Both", "Show English", "Show Kannada"]
+        if view_mode not in view_options:
+            view_mode = "Show Both"
+        w_key = f"{key_prefix}_para_view"
+        with toggle_slot:
+            view_mode = st.radio(
+                "Output Display",
+                options=view_options,
+                index=view_options.index(view_mode),
+                horizontal=True,
+                label_visibility="collapsed",
+                key=w_key,
+                on_change=_on_para_view_change,
+                args=(w_key,),
+            )
+        st.session_state["paragraph_view_mode"] = view_mode
+
+    if kn_text and view_mode != "Show English":
+        if current_para and st.session_state.get("kannada_source") != current_para:
+            st.caption("English paragraph updated — click Translate to Kannada to refresh.")
+        st.html(_render_kannada_card_html(kn_text))
+        _render_copy_kannada_button(kn_text, cfg)
+
+    return not (kn_text and view_mode == "Show Kannada")
 
 
 def _word_state_signature(snap: ProcessorSnapshot) -> tuple:
@@ -725,6 +894,12 @@ def _render_webrtc_recognition_workspace(
             },
         )
         paragraph_slot = st.empty()
+        show_eng_webrtc = _render_kannada_translation_section(
+            cfg,
+            get_current_history=lambda: proc.get_snapshot(update_heartbeat=False).history,
+            key_prefix="webrtc",
+            allow_click_while_streaming=bool(ctx.state.playing),
+        )
         help_slot = st.empty()
 
     with right_col:
@@ -753,7 +928,10 @@ def _render_webrtc_recognition_workspace(
         snap_idle = proc.get_snapshot(update_heartbeat=False)
         word_slot.html(_render_running_word_card(snap_idle, DEFAULT_CONFIDENCE_THRESHOLD, rec_cfg))
         words_slot.html(_render_gestured_words_card(snap_idle.history, rec_cfg))
-        paragraph_slot.html(_render_paragraph_card(snap_idle.history, rec_cfg))
+        if show_eng_webrtc:
+            paragraph_slot.html(_render_paragraph_card(snap_idle.history, rec_cfg))
+        else:
+            paragraph_slot.empty()
         if rec_cfg.get("help_instructions"):
             help_slot.caption(rec_cfg["help_instructions"])
         return
@@ -772,7 +950,10 @@ def _render_webrtc_recognition_workspace(
         if snap.text_revision != last_hist_rev:
             last_hist_rev = snap.text_revision
             words_slot.html(_render_gestured_words_card(snap.history, rec_cfg))
-            paragraph_slot.html(_render_paragraph_card(snap.history, rec_cfg))
+            if show_eng_webrtc:
+                paragraph_slot.html(_render_paragraph_card(snap.history, rec_cfg))
+            else:
+                paragraph_slot.empty()
         time.sleep(0.06)
 
 
@@ -875,6 +1056,12 @@ def _render_browser_bridge_workspace(
         )
         error_slot = st.empty()
         paragraph_slot = st.empty()
+        show_eng_browser = _render_kannada_translation_section(
+            cfg,
+            get_current_history=lambda: proc.get_snapshot(update_heartbeat=False).history,
+            key_prefix="browser",
+            allow_click_while_streaming=False,
+        )
         help_slot = st.empty()
 
     with right_col:
@@ -919,7 +1106,10 @@ def _render_browser_bridge_workspace(
 
     word_slot.html(_render_running_word_card(snap, DEFAULT_CONFIDENCE_THRESHOLD, rec_cfg))
     words_slot.html(_render_gestured_words_card(snap.history, rec_cfg))
-    paragraph_slot.html(_render_paragraph_card(snap.history, rec_cfg))
+    if show_eng_browser:
+        paragraph_slot.html(_render_paragraph_card(snap.history, rec_cfg))
+    else:
+        paragraph_slot.empty()
 
 
 def render_sign_recognition_page(cfg: Dict[str, Any]) -> None:
@@ -983,6 +1173,12 @@ def render_sign_recognition_page(cfg: Dict[str, Any]) -> None:
         error_slot = st.empty()
         video_slot = st.empty()
         paragraph_slot = st.empty()
+        show_eng_local = _render_kannada_translation_section(
+            cfg,
+            get_current_history=lambda: processor.get_snapshot(update_heartbeat=False).history,
+            key_prefix="local",
+            allow_click_while_streaming=is_streaming,
+        )
         if not is_streaming and rec_cfg.get("help_instructions"):
             st.caption(rec_cfg["help_instructions"])
 
@@ -1017,7 +1213,10 @@ def render_sign_recognition_page(cfg: Dict[str, Any]) -> None:
         )
         word_slot.html(_render_running_word_card(snap_idle, DEFAULT_CONFIDENCE_THRESHOLD, rec_cfg))
         words_slot.html(_render_gestured_words_card(snap_idle.history, rec_cfg))
-        paragraph_slot.html(_render_paragraph_card(snap_idle.history, rec_cfg))
+        if show_eng_local:
+            paragraph_slot.html(_render_paragraph_card(snap_idle.history, rec_cfg))
+        else:
+            paragraph_slot.empty()
         return
 
     # Continuous in-place webcam preview loop
@@ -1063,7 +1262,10 @@ def render_sign_recognition_page(cfg: Dict[str, Any]) -> None:
         if snap.text_revision != last_hist_rev:
             last_hist_rev = snap.text_revision
             words_slot.html(_render_gestured_words_card(snap.history, rec_cfg))
-            paragraph_slot.html(_render_paragraph_card(snap.history, rec_cfg))
+            if show_eng_local:
+                paragraph_slot.html(_render_paragraph_card(snap.history, rec_cfg))
+            else:
+                paragraph_slot.empty()
 
         time.sleep(0.022)
 
